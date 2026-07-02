@@ -12,20 +12,21 @@
 
 ## Frontend:
 - filter functionalities (on all pages)
+- headlines (on pages)
 - modals:
   - hover colors
   - category chronology
   - part chronology
   - filter chronology
   - redesign optional field headline
-  - date picker
+  - redesign date picker
 - input validations everywhere
 - error component (page or just field):
   - page
   - component
   - depending on exceptions
 - dark mode (logo)
-- toaster + loading circles
+- loading circles
 - screenshot for main page
 
 ### Pages
@@ -65,6 +66,7 @@
   - index (unread)
 
 ## Backend:
+- input validations
 - security
 - keycloak
 - forgot pw
