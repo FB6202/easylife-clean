@@ -15,15 +15,21 @@ import {
   WeekPlanResponse,
   WeekPlanFilter,
   WeekPlanStatus,
+  WeekPlanRequest,
+  WeekPlanItemRequest,
 } from '../../../core/models/weekplan.model';
+import { TodoRequest } from '../../../core/models/todo.model';
 import { environment } from '../../../../environments/environment';
 
 interface WeekPlanFormItem {
+  id: number | null;
   title: string;
   description: string;
   done: boolean;
   dueDate: string;
   createAsTask: boolean;
+  taskId: number | null;
+  deleted?: boolean;
 }
 
 interface WeekPlanForm {
@@ -66,8 +72,87 @@ export class WeekplanComponent implements OnInit {
   readonly pageSize = this.weekPlanService.pageSize;
   readonly totalPages = this.weekPlanService.totalPages;
   readonly totalElements = this.weekPlanService.totalElements;
+  readonly saving = this.weekPlanService.saving;
+  readonly deleting = this.weekPlanService.deleting;
 
   readonly availableCategories = this.categoryService.allCategories;
+
+  // ── Inline Feedback ────────────────────────────────────────────────────────
+  readonly createError = signal(false);
+  readonly editError = signal(false);
+  readonly deleteError = signal(false);
+
+  // ── Item Modal ─────────────────────────────────────────────────────────────
+  showItemModal = signal(false);
+  itemModalMode = signal<'create' | 'edit'>('create');
+  itemModalContext = signal<'create' | 'edit'>('create'); // welches Parent-Modal
+  editingItemIndex = signal<number | null>(null);
+
+  itemForm = signal<WeekPlanFormItem>({
+    id: null,
+    title: '',
+    description: '',
+    done: false,
+    dueDate: '',
+    createAsTask: false,
+    taskId: null,
+  });
+
+  openItemModal(context: 'create' | 'edit', index?: number): void {
+    this.itemModalContext.set(context);
+    if (index !== undefined) {
+      // Edit existing item
+      const items = context === 'create' ? this.createForm().items : this.editForm().items;
+      this.itemForm.set({ ...items[index] });
+      this.itemModalMode.set('edit');
+      this.editingItemIndex.set(index);
+    } else {
+      // New item
+      this.itemForm.set({
+        id: null,
+        title: '',
+        description: '',
+        done: false,
+        dueDate: '',
+        createAsTask: false,
+        taskId: null,
+      });
+      this.itemModalMode.set('create');
+      this.editingItemIndex.set(null);
+    }
+    this.showItemModal.set(true);
+  }
+
+  submitItemModal(): void {
+    if (!this.itemForm().title.trim()) return;
+    const context = this.itemModalContext();
+    const mode = this.itemModalMode();
+    const item = this.itemForm();
+
+    if (mode === 'create') {
+      if (context === 'create') {
+        this.createForm.update((f) => ({ ...f, items: [...f.items, item] }));
+      } else {
+        this.editForm.update((f) => ({ ...f, items: [...f.items, item] }));
+      }
+    } else {
+      const index = this.editingItemIndex()!;
+      if (context === 'create') {
+        this.createForm.update((f) => {
+          const items = [...f.items];
+          items[index] = item;
+          return { ...f, items };
+        });
+      } else {
+        this.editForm.update((f) => {
+          const items = [...f.items];
+          items[index] = item;
+          return { ...f, items };
+        });
+      }
+    }
+    this.showItemModal.set(false);
+  }
 
   // ── Filter ─────────────────────────────────────────────────────────────────
   showFilter = signal(false);
@@ -247,11 +332,13 @@ export class WeekplanComponent implements OnInit {
 
   addItemFromTask(task: TaskPreview, mode: 'create' | 'edit'): void {
     const newItem: WeekPlanFormItem = {
+      id: null,
       title: task.title,
       description: '',
       done: false,
       dueDate: task.dueDate,
       createAsTask: false,
+      taskId: task.id, // bereits verknüpfte Task
     };
     if (mode === 'create') {
       this.createForm.update((f) => ({ ...f, items: [...f.items, newItem] }));
@@ -314,6 +401,7 @@ export class WeekplanComponent implements OnInit {
   showEditModal = signal(false);
   showDeleteConfirm = signal(false);
   selectedPlan = signal<WeekPlanResponse | null>(null);
+  readonly loadingPlanId = signal<number | null>(null);
 
   private emptyForm(): WeekPlanForm {
     return {
@@ -338,41 +426,271 @@ export class WeekplanComponent implements OnInit {
     this.showCreateModal.set(true);
   }
 
-  submitCreate(): void {
+  async submitCreate(): Promise<void> {
     if (!this.createForm().title.trim()) return;
-    console.log('TODO create weekplan:', this.createForm());
-    this.showCreateModal.set(false);
+    this.createError.set(false);
+    const f = this.createForm();
+
+    const request: WeekPlanRequest = {
+      title: f.title,
+      intention: f.intention || null,
+      startDate: f.startDate,
+      endDate: f.endDate,
+      status: f.status,
+      reflection: f.reflection || null,
+      categoryIds: f.categoryIds,
+    };
+
+    this.weekPlanService.create(
+      this.userId,
+      request,
+      async (created) => {
+        const itemsToCreate = f.items.filter((i) => i.title.trim());
+        for (const item of itemsToCreate) {
+          await new Promise<void>((resolve) => {
+            if (item.createAsTask) {
+              const todoRequest: TodoRequest = {
+                title: item.title,
+                description: item.description,
+                priority: 'MEDIUM',
+                status: item.done ? 'DONE' : 'OPEN',
+                accessType: 'PRIVATE',
+                dueDate: item.dueDate || null,
+                categoryIds: f.categoryIds,
+              };
+              this.todoService.create(
+                this.userId,
+                todoRequest,
+                (createdTask) => {
+                  this.weekPlanService.addItem(
+                    this.userId,
+                    created.id,
+                    {
+                      title: item.title,
+                      description: item.description || null,
+                      done: item.done,
+                      dueDate: item.dueDate || null,
+                      taskId: createdTask.id,
+                    },
+                    () => resolve(),
+                    () => resolve(),
+                  );
+                },
+                () => {
+                  this.weekPlanService.addItem(
+                    this.userId,
+                    created.id,
+                    {
+                      title: item.title,
+                      description: item.description || null,
+                      done: item.done,
+                      dueDate: item.dueDate || null,
+                    },
+                    () => resolve(),
+                    () => resolve(),
+                  );
+                },
+              );
+            } else {
+              this.weekPlanService.addItem(
+                this.userId,
+                created.id,
+                {
+                  title: item.title,
+                  description: item.description || null,
+                  done: item.done,
+                  dueDate: item.dueDate || null,
+                },
+                () => resolve(),
+                () => resolve(),
+              );
+            }
+          });
+        }
+        this.showCreateModal.set(false);
+      },
+      () => this.createError.set(true),
+    );
   }
 
   openEdit(plan: WeekPlanResponse): void {
-    this.weekPlanService.loadById(this.userId, plan.id);
-    this.selectedPlan.set(plan);
-    this.editForm.set({
-      title: plan.title,
-      intention: plan.intention ?? '',
-      startDate: plan.startDate ?? '',
-      endDate: plan.endDate ?? '',
-      status: plan.status,
-      reflection: plan.reflection ?? '',
-      categoryIds: plan.categories?.map((c) => c.id) ?? [],
-      items:
-        plan.items?.map((i) => ({
-          title: i.title,
-          description: i.description ?? '',
-          done: i.done,
-          dueDate: i.dueDate ?? '',
-          createAsTask: false,
-        })) ?? [],
-    });
+    this.loadingPlanId.set(plan.id);
     this.showEditCatDropdown.set(false);
     this.showTaskPicker.set(null);
-    this.showEditModal.set(true);
+
+    this.weekPlanService.loadById(this.userId, plan.id, (loaded) => {
+      this.loadingPlanId.set(null);
+      this.selectedPlan.set(loaded);
+      this.editForm.set({
+        title: loaded.title,
+        intention: loaded.intention ?? '',
+        startDate: loaded.startDate ?? '',
+        endDate: loaded.endDate ?? '',
+        status: loaded.status,
+        reflection: loaded.reflection ?? '',
+        categoryIds: loaded.categories?.map((c) => c.id) ?? [],
+        items:
+          loaded.items?.map((i) => ({
+            id: i.id,
+            title: i.title,
+            description: i.description ?? '',
+            done: i.done,
+            dueDate: i.dueDate ?? '',
+            createAsTask: false,
+            taskId: i.taskId ?? null,
+          })) ?? [],
+      });
+      this.showEditModal.set(true);
+    });
   }
 
-  submitEdit(): void {
-    if (!this.editForm().title.trim()) return;
-    console.log('TODO update weekplan:', this.selectedPlan()?.id, this.editForm());
-    this.showEditModal.set(false);
+  async submitEdit(): Promise<void> {
+    if (!this.editForm().title.trim() || !this.selectedPlan()) return;
+    this.editError.set(false);
+    const f = this.editForm();
+    const planId = this.selectedPlan()!.id;
+
+    const nonDeletedItems = f.items.filter((i) => !i.deleted);
+    const allItemsDone = nonDeletedItems.length > 0 && nonDeletedItems.every((i) => i.done);
+    const autoStatus: WeekPlanStatus =
+      f.status === 'ABANDONED'
+        ? 'ABANDONED'
+        : allItemsDone
+          ? 'COMPLETED'
+          : f.status === 'COMPLETED'
+            ? 'ACTIVE'
+            : f.status;
+
+    const request: WeekPlanRequest = {
+      title: f.title,
+      intention: f.intention || null,
+      startDate: f.startDate,
+      endDate: f.endDate,
+      status: autoStatus,
+      reflection: f.reflection || null,
+      categoryIds: f.categoryIds,
+    };
+
+    this.weekPlanService.update(
+      this.userId,
+      planId,
+      request,
+      async () => {
+        const toDelete = f.items.filter((i) => i.deleted && i.id !== null);
+        const toCreate = f.items.filter((i) => !i.deleted && i.id === null && i.title.trim());
+        const toUpdate = f.items.filter((i) => !i.deleted && i.id !== null);
+
+        const ops: Promise<void>[] = [];
+
+        toDelete.forEach((i) => {
+          ops.push(
+            new Promise((resolve) => {
+              this.weekPlanService.removeItem(
+                this.userId,
+                planId,
+                i.id!,
+                () => resolve(),
+                () => resolve(),
+              );
+            }),
+          );
+        });
+
+        for (const i of toCreate) {
+          await new Promise<void>((resolve) => {
+            if (i.createAsTask) {
+              const todoRequest: TodoRequest = {
+                title: i.title,
+                description: i.description,
+                priority: 'MEDIUM',
+                status: i.done ? 'DONE' : 'OPEN',
+                accessType: 'PRIVATE',
+                dueDate: i.dueDate || null,
+                categoryIds: f.categoryIds,
+              };
+              this.todoService.create(
+                this.userId,
+                todoRequest,
+                (createdTask) => {
+                  this.weekPlanService.addItem(
+                    this.userId,
+                    planId,
+                    {
+                      title: i.title,
+                      description: i.description || null,
+                      done: i.done,
+                      dueDate: i.dueDate || null,
+                      taskId: createdTask.id,
+                    },
+                    () => resolve(),
+                    () => resolve(),
+                  );
+                },
+                () => {
+                  this.weekPlanService.addItem(
+                    this.userId,
+                    planId,
+                    {
+                      title: i.title,
+                      description: i.description || null,
+                      done: i.done,
+                      dueDate: i.dueDate || null,
+                    },
+                    () => resolve(),
+                    () => resolve(),
+                  );
+                },
+              );
+            } else {
+              this.weekPlanService.addItem(
+                this.userId,
+                planId,
+                {
+                  title: i.title,
+                  description: i.description || null,
+                  done: i.done,
+                  dueDate: i.dueDate || null,
+                },
+                () => resolve(),
+                () => resolve(),
+              );
+            }
+          });
+        }
+
+        toUpdate.forEach((i) => {
+          ops.push(
+            new Promise((resolve) => {
+              this.weekPlanService.updateItem(
+                this.userId,
+                planId,
+                i.id!,
+                {
+                  title: i.title,
+                  description: i.description || null,
+                  done: i.done,
+                  dueDate: i.dueDate || null,
+                  taskId: i.taskId ?? null,
+                },
+                () => resolve(),
+                () => resolve(),
+              );
+            }),
+          );
+        });
+
+        await Promise.all(ops);
+
+        this.weekPlanService.loadById(this.userId, planId, (final) => {
+          this.selectedPlan.set(final);
+          this.weekPlanService.weekPlans.update((list) =>
+            list.map((w) => (w.id === planId ? final : w)),
+          );
+          this.showEditModal.set(false);
+        });
+      },
+      () => this.editError.set(true),
+    );
   }
 
   openDeleteConfirm(): void {
@@ -381,30 +699,27 @@ export class WeekplanComponent implements OnInit {
   }
 
   confirmDelete(): void {
-    console.log('TODO delete weekplan:', this.selectedPlan()?.id);
-    this.showDeleteConfirm.set(false);
-    this.selectedPlan.set(null);
+    if (!this.selectedPlan()) return;
+    this.deleteError.set(false);
+
+    this.weekPlanService.delete(
+      this.userId,
+      this.selectedPlan()!.id,
+      () => {
+        this.showDeleteConfirm.set(false);
+        this.selectedPlan.set(null);
+      },
+      () => this.deleteError.set(true),
+    );
   }
 
   // ── Item Helpers ───────────────────────────────────────────────────────────
   addItemToCreate(): void {
-    this.createForm.update((f) => ({
-      ...f,
-      items: [
-        ...f.items,
-        { title: '', description: '', done: false, dueDate: '', createAsTask: false },
-      ],
-    }));
+    this.openItemModal('create');
   }
 
   addItemToEdit(): void {
-    this.editForm.update((f) => ({
-      ...f,
-      items: [
-        ...f.items,
-        { title: '', description: '', done: false, dueDate: '', createAsTask: false },
-      ],
-    }));
+    this.openItemModal('edit');
   }
 
   removeItemFromCreate(index: number): void {
@@ -412,7 +727,16 @@ export class WeekplanComponent implements OnInit {
   }
 
   removeItemFromEdit(index: number): void {
-    this.editForm.update((f) => ({ ...f, items: f.items.filter((_, i) => i !== index) }));
+    const item = this.editForm().items[index];
+    if (item.id === null) {
+      this.editForm.update((f) => ({ ...f, items: f.items.filter((_, i) => i !== index) }));
+    } else {
+      this.editForm.update((f) => {
+        const items = [...f.items];
+        items[index] = { ...items[index], deleted: true };
+        return { ...f, items };
+      });
+    }
   }
 
   updateCreateItem(index: number, field: string, value: any): void {
@@ -429,6 +753,32 @@ export class WeekplanComponent implements OnInit {
       items[index] = { ...items[index], [field]: value };
       return { ...f, items };
     });
+  }
+
+  // ── Toggle Item Done (sofort) ──────────────────────────────────────────────
+  toggleItemDone(index: number): void {
+    const item = this.editForm().items[index];
+    const planId = this.selectedPlan()?.id;
+    if (!item.id || !planId) {
+      this.updateEditItem(index, 'done', !item.done);
+      return;
+    }
+
+    this.weekPlanService.toggleItem(
+      this.userId,
+      planId,
+      item.id,
+      (updated) => {
+        const updatedItem = updated.items.find((i) => i.id === item.id);
+        if (updatedItem) {
+          this.updateEditItem(index, 'done', updatedItem.done);
+        }
+        this.weekPlanService.weekPlans.update((list) =>
+          list.map((w) => (w.id === planId ? updated : w)),
+        );
+      },
+      () => {},
+    );
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

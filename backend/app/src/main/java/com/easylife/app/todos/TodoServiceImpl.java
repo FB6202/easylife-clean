@@ -2,17 +2,23 @@ package com.easylife.app.todos;
 
 import com.easylife.app.categories.api.CategoryApi;
 import com.easylife.app.shared.enums.TodoStatus;
+import com.easylife.app.shared.events.TodoStatusChangedEvent;
+import com.easylife.app.shared.events.WeekPlanItemToggledEvent;
 import com.easylife.app.shared.payload.PageResponse;
 import com.easylife.app.todos.payload.TodoFilter;
 import com.easylife.app.todos.payload.TodoRequest;
 import com.easylife.app.todos.payload.TodoResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,6 +30,8 @@ class TodoServiceImpl implements TodoService {
     private final TodoRepository todoRepository;
     private final TodoMapper todoMapper;
     private final CategoryApi categoryApi;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public TodoResponse create(TodoRequest request, Long userId) {
@@ -60,15 +68,34 @@ class TodoServiceImpl implements TodoService {
     }
 
     @Override
+    @Transactional
     public TodoResponse update(Long id, TodoRequest request, Long userId) {
         Todo todo = todoRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Todo not found"));
-        validateCategories(request.categoryIds(), userId);
+
+        TodoStatus oldStatus = todo.getStatus();
         todoMapper.update(todo, request);
         todo.setUpdatedAt(LocalDateTime.now());
         Todo saved = todoRepository.save(todo);
-        return todoMapper.toResponse(saved,
-                categoryApi.findPreviewsByIds(saved.getCategoryIds()));
+
+        if (oldStatus != saved.getStatus()) {
+            System.out.println("Das hier wird jetzt aufgerufen");
+            eventPublisher.publishEvent(
+                    new TodoStatusChangedEvent(saved.getId(), saved.getStatus() == TodoStatus.DONE)
+            );
+        }
+
+        return todoMapper.toResponse(saved, categoryApi.findPreviewsByIds(saved.getCategoryIds()));
+    }
+
+    @ApplicationModuleListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onWeekPlanItemToggled(WeekPlanItemToggledEvent event) {
+        todoRepository.findById(event.taskId()).ifPresent(todo -> {
+            todo.setStatus(event.done() ? TodoStatus.DONE : TodoStatus.OPEN);
+            todo.setUpdatedAt(LocalDateTime.now());
+            todoRepository.save(todo);
+        });
     }
 
     @Override

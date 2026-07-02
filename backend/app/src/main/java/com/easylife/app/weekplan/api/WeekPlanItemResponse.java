@@ -9,6 +9,7 @@ public record WeekPlanItemResponse(
         String description,
         Boolean done,
         LocalDate dueDate,
+        Long taskId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}
