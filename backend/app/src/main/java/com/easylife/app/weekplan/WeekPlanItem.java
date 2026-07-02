@@ -29,6 +29,9 @@ public class WeekPlanItem {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    @Column(name = "task_id")
+    private Long taskId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "week_plan_id", nullable = false)
     private WeekPlan weekPlan;

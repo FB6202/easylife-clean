@@ -298,7 +298,9 @@ export class TasksComponent implements OnInit {
     this.todoService.create(
       this.userId,
       request,
-      () => this.showCreateModal.set(false),
+      (_created) => {
+        this.showCreateModal.set(false);
+      },
       () => this.createError.set(true),
     );
   }

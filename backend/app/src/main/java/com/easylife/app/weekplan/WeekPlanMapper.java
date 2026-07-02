@@ -42,6 +42,7 @@ class WeekPlanMapper {
                 item.getDescription(),
                 item.getDone(),
                 item.getDueDate(),
+                item.getTaskId(),
                 item.getCreatedAt(),
                 item.getUpdatedAt()
         );
@@ -76,5 +77,9 @@ class WeekPlanMapper {
         item.setDescription(request.description());
         item.setDone(request.done() != null ? request.done() : false);
         item.setDueDate(request.dueDate());
+        if (request.taskId() != null) {
+            item.setTaskId(request.taskId());
+        }
     }
+
 }

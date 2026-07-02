@@ -48,7 +48,9 @@
   - download fails when not exists (user feedback)
   - evtl. filter prettier
 - weekplan:
-  - update status to completed (when all tasks done)
+  - loading spinners (user feedback in general)
+  - description add to task
+  - task creation does not work yet
 - journal:
 - profile:
   - contract change

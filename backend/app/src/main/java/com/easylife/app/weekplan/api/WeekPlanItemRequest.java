@@ -8,5 +8,6 @@ public record WeekPlanItemRequest(
         @NotBlank String title,
         String description,
         Boolean done,
-        LocalDate dueDate
+        LocalDate dueDate,
+        Long taskId
 ) {}

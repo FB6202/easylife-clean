@@ -90,7 +90,12 @@ export class TodoService {
   }
 
   // ── create ─────────────────────────────────────────────────────────────────
-  create(userId: number, request: TodoRequest, onSuccess: () => void, onError: () => void): void {
+  create(
+    userId: number,
+    request: TodoRequest,
+    onSuccess: (created: TodoResponse) => void,
+    onError: () => void,
+  ): void {
     this.saving.set(true);
     const params = new HttpParams().set('userId', userId);
 
@@ -102,7 +107,7 @@ export class TodoService {
           this.todos.update((list) => [created, ...list]);
           this.totalElements.update((n) => n + 1);
           this.saving.set(false);
-          onSuccess();
+          onSuccess(created);
         },
         error: () => {
           this.saving.set(false);

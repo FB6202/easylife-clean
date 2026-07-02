@@ -8,6 +8,7 @@ export interface WeekPlanItemResponse {
   description: string | null;
   done: boolean;
   dueDate: string | null;
+  taskId: number | null;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -33,4 +34,22 @@ export interface WeekPlanFilter {
   startDateFrom?: string;
   startDateTo?: string;
   categoryIds?: number[];
+}
+
+export interface WeekPlanRequest {
+  title: string;
+  intention: string | null;
+  startDate: string;
+  endDate: string;
+  status: WeekPlanStatus;
+  reflection: string | null;
+  categoryIds: number[];
+}
+
+export interface WeekPlanItemRequest {
+  title: string;
+  description: string | null;
+  done: boolean;
+  dueDate: string | null;
+  taskId?: number | null;
 }
