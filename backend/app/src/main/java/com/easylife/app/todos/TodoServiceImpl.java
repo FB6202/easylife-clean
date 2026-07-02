@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -88,7 +89,7 @@ class TodoServiceImpl implements TodoService {
     }
 
     @ApplicationModuleListener
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onWeekPlanItemToggled(WeekPlanItemToggledEvent event) {
         todoRepository.findById(event.taskId()).ifPresent(todo -> {
             todo.setStatus(event.done() ? TodoStatus.DONE : TodoStatus.OPEN);

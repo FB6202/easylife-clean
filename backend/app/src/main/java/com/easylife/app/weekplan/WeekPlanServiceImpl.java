@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -139,12 +140,25 @@ class WeekPlanServiceImpl implements WeekPlanService, WeekPlanApi {
     }
 
     @ApplicationModuleListener
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTodoStatusChanged(TodoStatusChangedEvent event) {
         weekPlanItemRepository.findByTaskId(event.taskId()).ifPresent(item -> {
             item.setDone(event.done());
             item.setUpdatedAt(LocalDateTime.now());
             weekPlanItemRepository.save(item);
+
+            // WeekPlan Status aktualisieren
+            WeekPlan wp = item.getWeekPlan();
+            if (wp != null) {
+                boolean allDone = wp.getItems().stream().allMatch(WeekPlanItem::getDone);
+                if (allDone && wp.getStatus() != WeekPlanStatus.COMPLETED) {
+                    wp.setStatus(WeekPlanStatus.COMPLETED);
+                    weekPlanRepository.save(wp);
+                } else if (!allDone && wp.getStatus() == WeekPlanStatus.COMPLETED) {
+                    wp.setStatus(WeekPlanStatus.ACTIVE);
+                    weekPlanRepository.save(wp);
+                }
+            }
         });
     }
 

@@ -48,7 +48,6 @@
   - download fails when not exists (user feedback)
   - evtl. filter prettier
 - weekplan:
-  - status update on both sides
 - journal:
 - profile:
   - contract change
