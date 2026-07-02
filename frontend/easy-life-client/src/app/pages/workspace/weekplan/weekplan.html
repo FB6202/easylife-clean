@@ -1,8 +1,8 @@
 <!-- Page Header -->
 <div class="weekplan-header">
   <div class="weekplan-header__text">
-    <h1 class="weekplan-header__title">My Week</h1>
-    <p class="weekplan-header__subtitle">Strategize your goals and review your progress.</p>
+    <p class="weekplan-header__label">My Week</p>
+    <p class="weekplan-header__subtitle">Plan and track your weekly goals and activities.</p>
   </div>
   <div class="weekplan-header__actions">
     <button
@@ -18,112 +18,95 @@
     </button>
     <button class="btn-primary" (click)="openCreate()">
       <span class="material-symbols-outlined">add</span>
-      New Week
+      New Week Plan
     </button>
   </div>
 </div>
 
-<!-- Week Plans List -->
+<!-- Week Plans Grid -->
 <div class="weekplan-container">
-  @for (plan of paginatedWeekplans(); track plan.id) {
-    <div
-      class="week-card"
-      [class]="'week-card--' + plan.status.toLowerCase()"
-      (click)="openEdit(plan)"
-    >
-      <div class="week-card__header">
-        <div class="week-card__header-left">
-          <span [class]="'week-card__status ' + getStatusClass(plan.status)">
-            <span class="material-symbols-outlined">{{ getStatusIcon(plan.status) }}</span>
-            {{ getStatusLabel(plan.status) }}
-          </span>
-          <div class="week-card__dates">
-            <span class="material-symbols-outlined">calendar_today</span>
-            {{ formatDate(plan.startDate) }} — {{ formatDate(plan.endDate) }}
+  <div class="weekplan-grid">
+    @for (plan of paginatedWeekplans(); track plan.id) {
+      <div class="week-card" (click)="openEdit(plan)">
+        <div class="week-card__header">
+          <div class="week-card__header-left">
+            <span [class]="'week-card__status ' + getStatusClass(plan.status)">
+              <span class="material-symbols-outlined">{{ getStatusIcon(plan.status) }}</span>
+              {{ getStatusLabel(plan.status) }}
+            </span>
+            <div class="week-card__dates">
+              <span class="material-symbols-outlined">calendar_today</span>
+              {{ formatDate(plan.startDate) }} – {{ formatDate(plan.endDate) }}
+            </div>
           </div>
+          @if (loadingPlanId() === plan.id) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span [class]="'week-card__action week-card__action--' + plan.status.toLowerCase()">
+              {{ getProgressPercent(plan.itemsDone, plan.itemsTotal) }}%
+            </span>
+          }
         </div>
-        <div class="week-card__progress-block">
-          <div class="week-card__progress-header">
-            <span class="week-card__progress-label">{{ getProgressLabel(plan.status) }}</span>
-            @if (plan.status === 'DRAFT') {
-              <span class="week-card__progress-count">{{ plan.itemsTotal }} total</span>
-            } @else {
-              <span class="week-card__progress-count"
-                >{{ plan.itemsDone }}/{{ plan.itemsTotal }}</span
+
+        <div class="week-card__body">
+          <h3 class="week-card__title">{{ plan.title }}</h3>
+          @if (plan.intention) {
+            <p class="week-card__intention">{{ plan.intention }}</p>
+          }
+
+          @if (plan.items.length) {
+            <div class="week-card__items-preview">
+              @for (item of plan.items.slice(0, 3); track item.id) {
+                <div [class]="'week-card__item ' + (item.done ? 'week-card__item--done' : '')">
+                  <span class="material-symbols-outlined">
+                    {{ item.done ? 'check_circle' : 'radio_button_unchecked' }}
+                  </span>
+                  {{ item.title }}
+                </div>
+              }
+              @if (plan.items.length > 3) {
+                <p class="week-card__items-more">+{{ plan.items.length - 3 }} more</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="week-card__footer">
+          <div class="week-card__categories">
+            @for (cat of plan.categories ?? []; track cat.id) {
+              <span
+                class="material-symbols-outlined week-card__cat-icon"
+                [style.color]="cat.color"
+                [title]="cat.name"
+                >{{ cat.icon }}</span
               >
             }
           </div>
-          @if (plan.status !== 'DRAFT' && plan.itemsTotal > 0) {
-            <div class="progress-bar week-card__progress-bar">
-              <div
-                class="progress-fill"
-                [style.width.%]="getProgressPercent(plan.itemsDone, plan.itemsTotal)"
-              ></div>
+          @if (plan.reflection) {
+            <div class="week-card__reflection">
+              <span class="material-symbols-outlined">rate_review</span>
+              <span>{{ plan.reflection }}</span>
+            </div>
+          } @else {
+            <div class="week-card__reflection week-card__reflection--empty">
+              <span class="material-symbols-outlined">rate_review</span>
+              <span>No reflection yet</span>
             </div>
           }
-          <div class="week-card__meta">
-            <span class="week-card__created">CREATED: {{ formatDate(plan.createdAt) }}</span>
-          </div>
         </div>
       </div>
-
-      <div class="week-card__body">
-        <h3 class="week-card__title">{{ plan.title }}</h3>
-        <p class="week-card__intention">"{{ plan.intention }}"</p>
-        @if (plan.itemsTotal > 0) {
-          <div class="week-card__items-preview">
-            @for (item of plan.items.slice(0, 4); track item.id) {
-              <div class="week-card__item" [class.week-card__item--done]="item.done">
-                <span class="material-symbols-outlined">
-                  {{ item.done ? 'check_circle' : 'radio_button_unchecked' }}
-                </span>
-                <span>{{ item.title }}</span>
-              </div>
-            }
-            @if (plan.items.length > 4) {
-              <span class="week-card__items-more">+{{ plan.items.length - 4 }} more items</span>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="week-card__footer">
-        <div class="week-card__categories">
-          @for (cat of plan.categories ?? []; track cat.id) {
-            <span
-              class="material-symbols-outlined week-card__cat-icon"
-              [style.color]="cat.color"
-              [title]="cat.name"
-              >{{ cat.icon }}</span
-            >
-          }
-        </div>
-        @if (plan.reflection) {
-          <div class="week-card__reflection">
-            <span class="material-symbols-outlined">rate_review</span>
-            <span>{{ plan.reflection }}</span>
-          </div>
-        } @else {
-          <div class="week-card__reflection week-card__reflection--empty">
-            <span class="material-symbols-outlined">rate_review</span>
-            <span>No reflection yet</span>
-          </div>
-        }
-      </div>
-    </div>
-  }
-
-  <div class="weekplan-pagination">
-    <app-pagination
-      [currentPage]="currentPage()"
-      [totalPages]="totalPages()"
-      [totalElements]="totalElements()"
-      [pageSize]="pageSize()"
-      (pageChange)="onPageChange($event)"
-      (pageSizeChange)="onPageSizeChange($event)"
-      (aiClick)="onAiClick()"
-    />
+    }
   </div>
+
+  <app-pagination
+    [currentPage]="currentPage()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [pageSize]="pageSize()"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+    (aiClick)="onAiClick()"
+  />
 </div>
 
 <!-- ══ FILTER PANEL ══════════════════════════════════════ -->
@@ -136,6 +119,86 @@
     (reset)="onFilterReset()"
     (close)="showFilter.set(false)"
   />
+}
+
+<!-- ══ ITEM MODAL ════════════════════════════════════════ -->
+@if (showItemModal()) {
+  <div class="modal-overlay" style="z-index: 300" (click)="showItemModal.set(false)">
+    <div class="weekplan-item-modal" (click)="$event.stopPropagation()">
+      <div class="weekplan-item-modal__header">
+        <h3 class="weekplan-item-modal__title">
+          {{ itemModalMode() === 'create' ? 'New Item' : 'Edit Item' }}
+        </h3>
+        <button class="weekplan-item-modal__close" (click)="showItemModal.set(false)">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label>Title</label>
+        <input
+          type="text"
+          placeholder="What do you want to accomplish?"
+          [(ngModel)]="itemForm().title"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Description <span class="form-group__optional">optional</span></label>
+        <textarea
+          rows="3"
+          placeholder="Add more details..."
+          [(ngModel)]="itemForm().description"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Due Date <span class="form-group__optional">optional</span></label>
+        <input type="date" [(ngModel)]="itemForm().dueDate" />
+      </div>
+
+      @if (itemModalMode() === 'create' && itemForm().taskId === null) {
+        <div class="weekplan-item-modal__task-option">
+          <input
+            type="checkbox"
+            id="create-as-task"
+            [checked]="itemForm().createAsTask"
+            (change)="itemForm.update((f) => ({ ...f, createAsTask: $any($event.target).checked }))"
+          />
+          <label for="create-as-task">
+            <span class="material-symbols-outlined">check_circle</span>
+            Also create as Task
+          </label>
+          @if (itemForm().createAsTask) {
+            <span class="weekplan-item-modal__task-hint">
+              Categories from the Week Plan will be applied automatically.
+            </span>
+          }
+        </div>
+      }
+
+      @if (itemForm().taskId !== null) {
+        <div class="weekplan-item-modal__linked">
+          <span class="material-symbols-outlined">link</span>
+          Linked to a Task — done status will sync automatically.
+        </div>
+      }
+
+      <div class="weekplan-item-modal__footer">
+        <button class="btn-secondary" (click)="showItemModal.set(false)">Cancel</button>
+        <button
+          class="btn-primary"
+          [disabled]="!itemForm().title.trim()"
+          (click)="submitItemModal()"
+        >
+          <span class="material-symbols-outlined">{{
+            itemModalMode() === 'create' ? 'add' : 'save'
+          }}</span>
+          {{ itemModalMode() === 'create' ? 'Add Item' : 'Save Item' }}
+        </button>
+      </div>
+    </div>
+  </div>
 }
 
 <!-- ══ CREATE MODAL ══════════════════════════════════════ -->
@@ -151,7 +214,7 @@
       <div class="weekplan-modal__header">
         <div>
           <h2 class="weekplan-modal__title">New Week Plan</h2>
-          <p class="weekplan-modal__subtitle">Set your intention and plan the week ahead.</p>
+          <p class="weekplan-modal__subtitle">Plan your upcoming week with intention.</p>
         </div>
         <button class="weekplan-modal__close" (click)="showCreateModal.set(false)">
           <span class="material-symbols-outlined">close</span>
@@ -221,9 +284,9 @@
                   }
                 </div>
               }
-              <span class="modal-cat-dropdown__label">{{
-                getCatDropdownLabel(createForm().categoryIds)
-              }}</span>
+              <span class="modal-cat-dropdown__label">
+                {{ getCatDropdownLabel(createForm().categoryIds) }}
+              </span>
             </div>
             <span class="material-symbols-outlined modal-cat-dropdown__arrow">
               {{ showCatDropdown() ? 'expand_less' : 'expand_more' }}
@@ -300,9 +363,8 @@
                   <input
                     type="text"
                     placeholder="Search tasks..."
-                    [value]="taskSearchQuery()"
-                    (input)="taskSearchQuery.set($any($event.target).value)"
-                    (click)="$event.stopPropagation()"
+                    [ngModel]="taskSearchQuery()"
+                    (ngModelChange)="taskSearchQuery.set($event)"
                   />
                 </div>
                 <div class="task-picker__list">
@@ -310,24 +372,22 @@
                     <button
                       class="task-picker__item"
                       [class.task-picker__item--added]="isTaskAlreadyAdded(task.title, 'create')"
-                      [disabled]="isTaskAlreadyAdded(task.title, 'create')"
                       (click)="addItemFromTask(task, 'create')"
                     >
                       <span
                         class="material-symbols-outlined task-picker__item-icon"
                         [style.color]="task.categoryColor"
-                        >{{ task.categoryIcon }}</span
                       >
+                        {{ task.categoryIcon }}
+                      </span>
                       <span class="task-picker__item-title">{{ task.title }}</span>
                       @if (isTaskAlreadyAdded(task.title, 'create')) {
                         <span class="material-symbols-outlined task-picker__item-check">check</span>
-                      } @else if (task.dueDate) {
-                        <span class="task-picker__item-date">{{ task.dueDate }}</span>
                       }
                     </button>
                   }
                   @if (filteredTasks().length === 0) {
-                    <p class="task-picker__empty">No tasks found</p>
+                    <p class="task-picker__empty">No open tasks found.</p>
                   }
                 </div>
               </div>
@@ -342,38 +402,57 @@
       <div class="week-items-list">
         @for (item of createForm().items; track $index; let i = $index) {
           <div class="week-item-row" [class.week-item-row--task]="item.createAsTask">
-            <div class="week-item-row__check">
+            <div class="week-item-row__left">
               <input
                 type="checkbox"
                 [checked]="item.done"
                 (change)="updateCreateItem(i, 'done', $any($event.target).checked)"
               />
+              <span
+                class="week-item-row__title"
+                [class.week-item-row__title--done]="item.done"
+                (click)="openItemModal('create', i)"
+                >{{ item.title }}</span
+              >
+              @if (item.description) {
+                <span class="week-item-row__desc">{{ item.description }}</span>
+              }
             </div>
-            <input
-              type="text"
-              class="week-item-row__title"
-              [class.week-item-row__title--done]="item.done"
-              placeholder="Item title..."
-              [value]="item.title"
-              (input)="updateCreateItem(i, 'title', $any($event.target).value)"
-            />
-            <input
-              type="date"
-              class="week-item-row__date"
-              [value]="item.dueDate"
-              (input)="updateCreateItem(i, 'dueDate', $any($event.target).value)"
-            />
-            <button
-              class="week-item-row__task-toggle"
-              [class.week-item-row__task-toggle--active]="item.createAsTask"
-              (click)="toggleCreateAsTask(i, 'create')"
-              [title]="item.createAsTask ? 'Will be created as Task' : 'Also create as Task'"
-            >
-              <span class="material-symbols-outlined">check_circle</span>
-            </button>
-            <button class="week-item-row__remove" (click)="removeItemFromCreate(i)">
-              <span class="material-symbols-outlined">close</span>
-            </button>
+            <div class="week-item-row__right">
+              @if (item.dueDate) {
+                <span class="week-item-row__date">
+                  <span class="material-symbols-outlined">event</span>
+                  {{ formatDate(item.dueDate) }}
+                </span>
+              }
+              @if (item.taskId !== null) {
+                <span class="material-symbols-outlined week-item-row__linked" title="Linked to Task"
+                  >link</span
+                >
+              }
+              <button
+                class="week-item-row__task-toggle"
+                [class.week-item-row__task-toggle--active]="item.createAsTask"
+                (click)="toggleCreateAsTask(i, 'create')"
+                title="Also create as Task"
+              >
+                <span class="material-symbols-outlined">check_circle</span>
+              </button>
+              <button
+                class="week-item-row__edit"
+                (click)="openItemModal('create', i)"
+                title="Edit item"
+              >
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button
+                class="week-item-row__remove"
+                (click)="removeItemFromCreate(i)"
+                title="Remove"
+              >
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
           </div>
         }
         @if (createForm().items.length === 0) {
@@ -403,9 +482,23 @@
         ></textarea>
       </div>
 
+      @if (createError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
+
       <div class="weekplan-modal__footer">
         <button class="btn-secondary" (click)="showCreateModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitCreate()">Create Week Plan</button>
+        <button class="btn-primary" [disabled]="saving()" (click)="submitCreate()">
+          @if (saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">add</span>
+          }
+          Create Week Plan
+        </button>
       </div>
     </div>
   </div>
@@ -503,9 +596,9 @@
                   }
                 </div>
               }
-              <span class="modal-cat-dropdown__label">{{
-                getCatDropdownLabel(editForm().categoryIds)
-              }}</span>
+              <span class="modal-cat-dropdown__label">
+                {{ getCatDropdownLabel(editForm().categoryIds) }}
+              </span>
             </div>
             <span class="material-symbols-outlined modal-cat-dropdown__arrow">
               {{ showEditCatDropdown() ? 'expand_less' : 'expand_more' }}
@@ -556,7 +649,7 @@
         <span class="material-symbols-outlined">checklist</span>
         Weekly Items
         <div class="weekplan-modal__section-actions">
-          @if (editForm().items.length > 0) {
+          @if (editForm().items.filter((i) => !i.deleted).length > 0) {
             <button class="weekplan-modal__convert-all-btn" (click)="convertAllToTasks('edit')">
               <span class="material-symbols-outlined">check_circle</span>
               {{ editAllAsTask() ? 'None as tasks' : 'All as tasks' }}
@@ -581,9 +674,8 @@
                   <input
                     type="text"
                     placeholder="Search tasks..."
-                    [value]="taskSearchQuery()"
-                    (input)="taskSearchQuery.set($any($event.target).value)"
-                    (click)="$event.stopPropagation()"
+                    [ngModel]="taskSearchQuery()"
+                    (ngModelChange)="taskSearchQuery.set($event)"
                   />
                 </div>
                 <div class="task-picker__list">
@@ -591,24 +683,22 @@
                     <button
                       class="task-picker__item"
                       [class.task-picker__item--added]="isTaskAlreadyAdded(task.title, 'edit')"
-                      [disabled]="isTaskAlreadyAdded(task.title, 'edit')"
                       (click)="addItemFromTask(task, 'edit')"
                     >
                       <span
                         class="material-symbols-outlined task-picker__item-icon"
                         [style.color]="task.categoryColor"
-                        >{{ task.categoryIcon }}</span
                       >
+                        {{ task.categoryIcon }}
+                      </span>
                       <span class="task-picker__item-title">{{ task.title }}</span>
                       @if (isTaskAlreadyAdded(task.title, 'edit')) {
                         <span class="material-symbols-outlined task-picker__item-check">check</span>
-                      } @else if (task.dueDate) {
-                        <span class="task-picker__item-date">{{ task.dueDate }}</span>
                       }
                     </button>
                   }
                   @if (filteredTasks().length === 0) {
-                    <p class="task-picker__empty">No tasks found</p>
+                    <p class="task-picker__empty">No open tasks found.</p>
                   }
                 </div>
               </div>
@@ -622,42 +712,65 @@
 
       <div class="week-items-list">
         @for (item of editForm().items; track $index; let i = $index) {
-          <div class="week-item-row" [class.week-item-row--task]="item.createAsTask">
-            <div class="week-item-row__check">
-              <input
-                type="checkbox"
-                [checked]="item.done"
-                (change)="updateEditItem(i, 'done', $any($event.target).checked)"
-              />
-            </div>
-            <input
-              type="text"
-              class="week-item-row__title"
-              [class.week-item-row__title--done]="item.done"
-              placeholder="Item title..."
-              [value]="item.title"
-              (input)="updateEditItem(i, 'title', $any($event.target).value)"
-            />
-            <input
-              type="date"
-              class="week-item-row__date"
-              [value]="item.dueDate"
-              (input)="updateEditItem(i, 'dueDate', $any($event.target).value)"
-            />
-            <button
-              class="week-item-row__task-toggle"
-              [class.week-item-row__task-toggle--active]="item.createAsTask"
-              (click)="toggleCreateAsTask(i, 'edit')"
-              [title]="item.createAsTask ? 'Will be created as Task' : 'Also create as Task'"
+          @if (!item.deleted) {
+            <div
+              class="week-item-row"
+              [class.week-item-row--task]="item.createAsTask || item.taskId !== null"
             >
-              <span class="material-symbols-outlined">check_circle</span>
-            </button>
-            <button class="week-item-row__remove" (click)="removeItemFromEdit(i)">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-          </div>
+              <div class="week-item-row__left">
+                <input type="checkbox" [checked]="item.done" (change)="toggleItemDone(i)" />
+                <span
+                  class="week-item-row__title"
+                  [class.week-item-row__title--done]="item.done"
+                  (click)="openItemModal('edit', i)"
+                  >{{ item.title }}</span
+                >
+                @if (item.description) {
+                  <span class="week-item-row__desc">{{ item.description }}</span>
+                }
+              </div>
+              <div class="week-item-row__right">
+                @if (item.dueDate) {
+                  <span class="week-item-row__date">
+                    <span class="material-symbols-outlined">event</span>
+                    {{ formatDate(item.dueDate) }}
+                  </span>
+                }
+                @if (item.taskId !== null) {
+                  <span
+                    class="material-symbols-outlined week-item-row__linked"
+                    title="Linked to Task"
+                    >link</span
+                  >
+                } @else if (item.id === null) {
+                  <button
+                    class="week-item-row__task-toggle"
+                    [class.week-item-row__task-toggle--active]="item.createAsTask"
+                    (click)="toggleCreateAsTask(i, 'edit')"
+                    title="Also create as Task"
+                  >
+                    <span class="material-symbols-outlined">check_circle</span>
+                  </button>
+                }
+                <button
+                  class="week-item-row__edit"
+                  (click)="openItemModal('edit', i)"
+                  title="Edit item"
+                >
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button
+                  class="week-item-row__remove"
+                  (click)="removeItemFromEdit(i)"
+                  title="Remove"
+                >
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            </div>
+          }
         }
-        @if (editForm().items.length === 0) {
+        @if (editForm().items.filter((i) => !i.deleted).length === 0) {
           <p class="week-items-empty">No items yet. Add items to track your weekly progress.</p>
         }
       </div>
@@ -678,15 +791,29 @@
           Reflection <span class="form-group__optional">optional</span>
         </label>
         <textarea
-          rows="4"
-          placeholder="How did this week go? What did you learn?"
+          rows="3"
+          placeholder="Add a reflection at the end of the week..."
           [(ngModel)]="editForm().reflection"
         ></textarea>
       </div>
 
+      @if (editError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
+
       <div class="weekplan-modal__footer">
         <button class="btn-secondary" (click)="showEditModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitEdit()">Save Changes</button>
+        <button class="btn-primary" [disabled]="saving()" (click)="submitEdit()">
+          @if (saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">save</span>
+          }
+          Save Changes
+        </button>
       </div>
     </div>
   </div>
@@ -701,12 +828,31 @@
       </div>
       <h3 class="confirm-dialog__title">Delete Week Plan</h3>
       <p class="confirm-dialog__text">
-        Are you sure you want to delete <strong>"{{ selectedPlan()!.title }}"</strong>? This action
-        cannot be undone.
+        Are you sure you want to delete <strong>"{{ selectedPlan()!.title }}"</strong>? All
+        associated items will also be deleted.
       </p>
+      @if (deleteError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Could not delete week plan. Please try again.
+        </p>
+      }
       <div class="confirm-dialog__actions">
-        <button class="btn-secondary" (click)="showDeleteConfirm.set(false)">Cancel</button>
-        <button class="btn-danger" (click)="confirmDelete()">Delete Week Plan</button>
+        <button
+          class="btn-secondary"
+          [disabled]="deleting()"
+          (click)="showDeleteConfirm.set(false)"
+        >
+          Cancel
+        </button>
+        <button class="btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+          @if (deleting()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">delete</span>
+          }
+          Delete Week Plan
+        </button>
       </div>
     </div>
   </div>

@@ -48,9 +48,7 @@
   - download fails when not exists (user feedback)
   - evtl. filter prettier
 - weekplan:
-  - loading spinners (user feedback in general)
-  - description add to task
-  - task creation does not work yet
+  - status update on both sides
 - journal:
 - profile:
   - contract change
