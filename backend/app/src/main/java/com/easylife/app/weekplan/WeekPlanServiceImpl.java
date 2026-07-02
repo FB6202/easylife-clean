@@ -139,6 +139,7 @@ class WeekPlanServiceImpl implements WeekPlanService, WeekPlanApi {
     }
 
     @ApplicationModuleListener
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void onTodoStatusChanged(TodoStatusChangedEvent event) {
         weekPlanItemRepository.findByTaskId(event.taskId()).ifPresent(item -> {
             item.setDone(event.done());

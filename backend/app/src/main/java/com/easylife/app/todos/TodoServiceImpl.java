@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -66,6 +67,7 @@ class TodoServiceImpl implements TodoService {
     }
 
     @Override
+    @Transactional
     public TodoResponse update(Long id, TodoRequest request, Long userId) {
         Todo todo = todoRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Todo not found"));
@@ -76,6 +78,7 @@ class TodoServiceImpl implements TodoService {
         Todo saved = todoRepository.save(todo);
 
         if (oldStatus != saved.getStatus()) {
+            System.out.println("Das hier wird jetzt aufgerufen");
             eventPublisher.publishEvent(
                     new TodoStatusChangedEvent(saved.getId(), saved.getStatus() == TodoStatus.DONE)
             );
@@ -85,6 +88,7 @@ class TodoServiceImpl implements TodoService {
     }
 
     @ApplicationModuleListener
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void onWeekPlanItemToggled(WeekPlanItemToggledEvent event) {
         todoRepository.findById(event.taskId()).ifPresent(todo -> {
             todo.setStatus(event.done() ? TodoStatus.DONE : TodoStatus.OPEN);
