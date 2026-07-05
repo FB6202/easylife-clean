@@ -66,6 +66,7 @@
   - index (unread)
 
 ## Backend:
+- modules structure fix
 - input validations
 - security
 - keycloak
