@@ -34,7 +34,7 @@ interface JournalForm {
 })
 export class JournalComponent implements OnInit {
   private readonly userId = environment.userId;
-  private readonly journalService = inject(JournalService);
+  protected readonly journalService = inject(JournalService);
   private readonly categoryService = inject(CategoryService);
   private readonly weekPlanService = inject(WeekPlanService);
   private readonly aiAgent = inject(AiAgentService);
@@ -234,8 +234,23 @@ export class JournalComponent implements OnInit {
 
   submitCreate(): void {
     if (!this.createForm().title.trim()) return;
-    console.log('TODO create journal entry:', this.createForm());
-    this.showCreateModal.set(false);
+    const f = this.createForm();
+    this.journalService.create(
+      this.userId,
+      {
+        title: f.title,
+        mood: f.mood,
+        wentWell: f.wentWell,
+        wentBad: f.wentBad,
+        learnings: f.learnings,
+        gratitude: f.gratitude,
+        entryDate: f.entryDate,
+        categoryIds: f.categoryIds,
+        weekPlanId: f.weekPlanId,
+      },
+      () => this.showCreateModal.set(false),
+      () => {},
+    );
   }
 
   openEdit(entry: JournalEntryResponse): void {
@@ -258,8 +273,26 @@ export class JournalComponent implements OnInit {
 
   submitEdit(): void {
     if (!this.editForm().title.trim()) return;
-    console.log('TODO update journal entry:', this.selectedEntry()?.id, this.editForm());
-    this.showEditModal.set(false);
+    const id = this.selectedEntry()?.id;
+    if (!id) return;
+    const f = this.editForm();
+    this.journalService.update(
+      this.userId,
+      id,
+      {
+        title: f.title,
+        mood: f.mood,
+        wentWell: f.wentWell,
+        wentBad: f.wentBad,
+        learnings: f.learnings,
+        gratitude: f.gratitude,
+        entryDate: f.entryDate,
+        categoryIds: f.categoryIds,
+        weekPlanId: f.weekPlanId,
+      },
+      () => this.showEditModal.set(false),
+      () => {},
+    );
   }
 
   openDeleteConfirm(entry?: JournalEntryResponse): void {
@@ -269,9 +302,17 @@ export class JournalComponent implements OnInit {
   }
 
   confirmDelete(): void {
-    console.log('TODO delete journal entry:', this.selectedEntry()?.id);
-    this.showDeleteConfirm.set(false);
-    this.selectedEntry.set(null);
+    const id = this.selectedEntry()?.id;
+    if (!id) return;
+    this.journalService.delete(
+      this.userId,
+      id,
+      () => {
+        this.showDeleteConfirm.set(false);
+        this.selectedEntry.set(null);
+      },
+      () => {},
+    );
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

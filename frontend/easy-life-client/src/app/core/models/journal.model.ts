@@ -25,6 +25,18 @@ export interface JournalEntryResponse {
   weekPlan: WeekPlanSummary | null;
 }
 
+export interface JournalEntryRequest {
+  title: string;
+  mood: MoodLevel;
+  wentWell: string;
+  wentBad: string;
+  learnings: string;
+  gratitude: string;
+  entryDate: string;
+  categoryIds: number[];
+  weekPlanId: number | null;
+}
+
 export interface JournalFilter {
   mood?: MoodLevel;
   entryDateFrom?: string;
