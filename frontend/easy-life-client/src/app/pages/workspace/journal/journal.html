@@ -307,8 +307,21 @@
       </div>
 
       <div class="journal-modal__footer">
-        <button class="btn-secondary" (click)="showCreateModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitCreate()">Save Entry</button>
+        <button
+          class="btn-secondary"
+          [disabled]="journalService.saving()"
+          (click)="showCreateModal.set(false)"
+        >
+          Cancel
+        </button>
+        <button class="btn-primary" [disabled]="journalService.saving()" (click)="submitCreate()">
+          @if (journalService.saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">add</span>
+          }
+          Save Entry
+        </button>
       </div>
     </div>
   </div>
@@ -507,8 +520,21 @@
       </div>
 
       <div class="journal-modal__footer">
-        <button class="btn-secondary" (click)="showEditModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitEdit()">Save Changes</button>
+        <button
+          class="btn-secondary"
+          [disabled]="journalService.saving()"
+          (click)="showEditModal.set(false)"
+        >
+          Cancel
+        </button>
+        <button class="btn-primary" [disabled]="journalService.saving()" (click)="submitEdit()">
+          @if (journalService.saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">save</span>
+          }
+          Save Changes
+        </button>
       </div>
     </div>
   </div>
@@ -527,8 +553,21 @@
         cannot be undone.
       </p>
       <div class="confirm-dialog__actions">
-        <button class="btn-secondary" (click)="showDeleteConfirm.set(false)">Cancel</button>
-        <button class="btn-danger" (click)="confirmDelete()">Delete Entry</button>
+        <button
+          class="btn-secondary"
+          [disabled]="journalService.deleting()"
+          (click)="showDeleteConfirm.set(false)"
+        >
+          Cancel
+        </button>
+        <button class="btn-danger" [disabled]="journalService.deleting()" (click)="confirmDelete()">
+          @if (journalService.deleting()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">delete</span>
+          }
+          Delete Entry
+        </button>
       </div>
     </div>
   </div>

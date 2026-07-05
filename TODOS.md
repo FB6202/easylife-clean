@@ -54,6 +54,7 @@
   - contract change
   - update (theme does not work - profile click turn white)
   - forgot pw
+  - profile image
   - size for profile image
   - dropdowns for address (country etc.)
   - 2fa design + general design
@@ -64,6 +65,7 @@
 - notifications:
   - icon colors
   - index (unread)
+  - types + dropdown working
 
 ## Backend:
 - modules structure fix
