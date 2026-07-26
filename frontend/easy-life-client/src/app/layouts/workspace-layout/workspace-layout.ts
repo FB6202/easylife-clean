@@ -1,5 +1,6 @@
-import { Component, signal, inject, computed, OnInit, DestroyRef } from '@angular/core';
+import { Component, signal, inject, computed, effect, OnInit, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThemeService } from '../../core/services/theme';
 import {
   RouterModule,
   Router,
@@ -25,6 +26,7 @@ export class WorkspaceLayoutComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly themeService = inject(ThemeService);
 
   sidebarCollapsed = signal(false);
   showSettings = signal(false);
@@ -59,6 +61,15 @@ export class WorkspaceLayoutComponent implements OnInit {
   ];
 
   readonly unreadNotificationCount = signal(0);
+
+  constructor() {
+    effect(() => {
+      const theme = this.currentUser()?.settings?.webColorTheme;
+      if (theme) {
+        this.themeService.setTheme(theme as 'LIGHT' | 'DARK' | 'SYSTEM');
+      }
+    });
+  }
 
   // ── Lifecycle ──────────────────────────────────────────
   ngOnInit(): void {

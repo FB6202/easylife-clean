@@ -137,9 +137,33 @@ export class DashboardComponent implements OnInit {
   }
 
   toggleWidget(id: string): void {
-    this.widgetConfigs.update((configs) =>
-      configs.map((w) => (w.id === id ? { ...w, enabled: !w.enabled } : w)),
+    const user = this.currentUser();
+    if (!user?.settings) return;
+
+    const updatedConfigs = this.widgetConfigs().map((w) =>
+      w.id === id ? { ...w, enabled: !w.enabled } : w,
     );
+    this.widgetConfigs.set(updatedConfigs);
+
+    const w = (widgetId: string) => updatedConfigs.find((x) => x.id === widgetId)?.enabled ?? false;
+    const s = user.settings;
+
+    this.userService.updateSettings(user.id, {
+      language: s.language,
+      webColorTheme: s.webColorTheme,
+      mobileColorTheme: s.mobileColorTheme,
+      emailNotifications: s.emailNotifications,
+      pushNotifications: s.pushNotifications,
+      widgetTasksEnabled: w('tasks'),
+      widgetCalendarEnabled: w('calendar'),
+      widgetGoalsEnabled: w('goals'),
+      widgetWeekplanEnabled: w('weekplan'),
+      widgetCategoriesEnabled: w('categories'),
+      widgetNotificationsEnabled: w('notifications'),
+      widgetJournalEnabled: w('journal'),
+      widgetNetworkEnabled: w('network'),
+      widgetFollowingEnabled: w('following'),
+    });
   }
 
   ngOnInit(): void {
