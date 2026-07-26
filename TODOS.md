@@ -1,4 +1,5 @@
 ## To Do's:
+- not null when initial creation (all entities)
 - max storage capacity for docs (including profile image + goals images)
 - pricing models (storage + amount)
 - website + social media
@@ -51,13 +52,16 @@
 - weekplan:
 - journal:
 - profile:
-  - contract change
-  - update (theme does not work - profile click turn white)
-  - forgot pw
   - profile image
   - size for profile image
   - dropdowns for address (country etc.)
+  - contract change
+  - forgot pw
+  - delete account
   - 2fa design + general design
+
+  - maybe same loading spinner in profile saving changes
+  - loading spinner on settings-modal
 - people:
   - borders (type)
 - network:

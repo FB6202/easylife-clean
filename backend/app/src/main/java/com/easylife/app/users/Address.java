@@ -23,6 +23,7 @@ class Address {
     private String additionalAddressInfo;
     private String zipCode;
     private String city;
+    private String state;
     @Column(nullable = false)
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

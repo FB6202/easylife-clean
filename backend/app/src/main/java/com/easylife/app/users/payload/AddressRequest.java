@@ -6,5 +6,6 @@ public record AddressRequest(
         String number,
         String additionalAddressInfo,
         String zipCode,
-        String city
+        String city,
+        String state
 ) {}

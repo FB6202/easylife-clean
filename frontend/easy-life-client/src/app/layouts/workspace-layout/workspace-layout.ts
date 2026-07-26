@@ -101,4 +101,38 @@ export class WorkspaceLayoutComponent implements OnInit {
       this.router.navigate([`/workspace/${this.username}/${event.path}`]);
     }
   }
+
+  onSettingsSave(settings: {
+    language: string;
+    webColorTheme: string;
+    mobileColorTheme: string;
+    emailNotifications: boolean;
+    pushNotifications: boolean;
+  }): void {
+    const user = this.currentUser();
+    if (!user?.settings) {
+      this.showSettings.set(false);
+      return;
+    }
+
+    const s = user.settings;
+    this.userService.updateSettings(user.id, {
+      language: settings.language,
+      webColorTheme: settings.webColorTheme,
+      mobileColorTheme: settings.mobileColorTheme,
+      emailNotifications: settings.emailNotifications,
+      pushNotifications: settings.pushNotifications,
+      widgetTasksEnabled: s.widgetTasksEnabled,
+      widgetCalendarEnabled: s.widgetCalendarEnabled,
+      widgetGoalsEnabled: s.widgetGoalsEnabled,
+      widgetWeekplanEnabled: s.widgetWeekplanEnabled,
+      widgetCategoriesEnabled: s.widgetCategoriesEnabled,
+      widgetNotificationsEnabled: s.widgetNotificationsEnabled,
+      widgetJournalEnabled: s.widgetJournalEnabled,
+      widgetNetworkEnabled: s.widgetNetworkEnabled,
+      widgetFollowingEnabled: s.widgetFollowingEnabled,
+    });
+
+    this.showSettings.set(false);
+  }
 }
