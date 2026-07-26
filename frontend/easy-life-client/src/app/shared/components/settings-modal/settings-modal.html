@@ -1,6 +1,5 @@
 <div class="settings-overlay" (click)="onClose()">
   <div class="settings-panel" (click)="$event.stopPropagation()">
-
     <div class="settings-panel__header">
       <div class="settings-panel__header-left">
         <div class="settings-panel__icon">
@@ -17,7 +16,6 @@
     </div>
 
     <div class="settings-panel__body">
-
       <div class="settings-section">
         <div class="settings-section__label">
           <span class="material-symbols-outlined">palette</span>
@@ -30,12 +28,16 @@
           </span>
           <div class="settings-theme-toggle">
             @for (theme of themes; track theme.value) {
-            <button
-              [class]="'settings-theme-btn ' + (settings().webColorTheme === theme.value ? 'settings-theme-btn--active' : '')"
-              (click)="setWebTheme(theme.value)">
-              <span class="material-symbols-outlined">{{ theme.icon }}</span>
-              {{ theme.label }}
-            </button>
+              <button
+                [class]="
+                  'settings-theme-btn ' +
+                  (settings().webColorTheme === theme.value ? 'settings-theme-btn--active' : '')
+                "
+                (click)="setWebTheme(theme.value)"
+              >
+                <span class="material-symbols-outlined">{{ theme.icon }}</span>
+                {{ theme.label }}
+              </button>
             }
           </div>
         </div>
@@ -46,12 +48,16 @@
           </span>
           <div class="settings-theme-toggle">
             @for (theme of themes; track theme.value) {
-            <button
-              [class]="'settings-theme-btn ' + (settings().mobileColorTheme === theme.value ? 'settings-theme-btn--active' : '')"
-              (click)="setMobileTheme(theme.value)">
-              <span class="material-symbols-outlined">{{ theme.icon }}</span>
-              {{ theme.label }}
-            </button>
+              <button
+                [class]="
+                  'settings-theme-btn ' +
+                  (settings().mobileColorTheme === theme.value ? 'settings-theme-btn--active' : '')
+                "
+                (click)="setMobileTheme(theme.value)"
+              >
+                <span class="material-symbols-outlined">{{ theme.icon }}</span>
+                {{ theme.label }}
+              </button>
             }
           </div>
         </div>
@@ -69,12 +75,16 @@
           </span>
           <div class="settings-lang-toggle">
             @for (lang of languages; track lang.value) {
-            <button
-              [class]="'settings-lang-btn ' + (settings().language === lang.value ? 'settings-lang-btn--active' : '')"
-              (click)="setLanguage(lang.value)">
-              <span class="settings-lang-btn__flag">{{ lang.flag }}</span>
-              {{ lang.label }}
-            </button>
+              <button
+                [class]="
+                  'settings-lang-btn ' +
+                  (settings().language === lang.value ? 'settings-lang-btn--active' : '')
+                "
+                (click)="setLanguage(lang.value)"
+              >
+                <span class="settings-lang-btn__flag">{{ lang.flag }}</span>
+                {{ lang.label }}
+              </button>
             }
           </div>
         </div>
@@ -94,7 +104,11 @@
             <span class="settings-field__desc">Receive updates and reminders via email</span>
           </div>
           <label class="settings-toggle">
-            <input type="checkbox" [checked]="settings().emailNotifications" (change)="toggleEmail()" />
+            <input
+              type="checkbox"
+              [checked]="settings().emailNotifications"
+              (change)="toggleEmail()"
+            />
             <span class="settings-toggle__slider"></span>
           </label>
         </div>
@@ -107,7 +121,11 @@
             <span class="settings-field__desc">Get push alerts on your mobile device</span>
           </div>
           <label class="settings-toggle">
-            <input type="checkbox" [checked]="settings().pushNotifications" (change)="togglePush()" />
+            <input
+              type="checkbox"
+              [checked]="settings().pushNotifications"
+              (change)="togglePush()"
+            />
             <span class="settings-toggle__slider"></span>
           </label>
         </div>
@@ -136,16 +154,18 @@
           </button>
         </div>
       </div>
-
     </div>
 
     <div class="settings-panel__footer">
-      <button class="btn-secondary" (click)="onClose()">Cancel</button>
-      <button class="btn-primary" (click)="onSave()">
-        <span class="material-symbols-outlined">save</span>
-        Save Changes
+      <button class="btn-secondary" [disabled]="saving()" (click)="onClose()">Cancel</button>
+      <button class="btn-primary" [disabled]="saving()" (click)="onSave()">
+        @if (saving()) {
+          <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+        } @else {
+          <span class="material-symbols-outlined">save</span>
+          Save Changes
+        }
       </button>
     </div>
-
   </div>
 </div>

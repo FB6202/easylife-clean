@@ -77,16 +77,8 @@
     </div>
   </div>
 
-  <!-- ── Loading ────────────────────────────────────── -->
-  @if (loading()) {
-    <div class="dash-empty">
-      <span class="material-symbols-outlined">hourglass_empty</span>
-      <p class="dash-empty__title">Loading your dashboard…</p>
-    </div>
-  }
-
   <!-- ── Error ──────────────────────────────────────── -->
-  @if (error() && !loading()) {
+  @if (error()) {
     <div class="dash-empty">
       <span class="material-symbols-outlined">error_outline</span>
       <p class="dash-empty__title">Could not load dashboard</p>
@@ -95,7 +87,7 @@
   }
 
   <!-- ── Grid ──────────────────────────────────────── -->
-  @if (!loading() && !error()) {
+  @if (!error()) {
     <div class="dash-grid">
       <!-- Tasks -->
       @if (isWidgetEnabled('tasks')) {
@@ -113,7 +105,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (tasks.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (tasks.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">task_alt</span>
                 <p class="dash-empty__text">No pending tasks</p>
@@ -175,7 +171,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (events.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (events.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">event_available</span>
                 <p class="dash-empty__text">No upcoming events</p>
@@ -222,7 +222,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (goals.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (goals.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">emoji_events</span>
                 <p class="dash-empty__text">No active goals</p>
@@ -280,7 +284,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (!weekplan) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (!weekplan) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">calendar_view_week</span>
                 <p class="dash-empty__text">No active week plan</p>
@@ -331,7 +339,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (categories.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (categories.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">label</span>
                 <p class="dash-empty__text">No categories yet</p>
@@ -373,7 +385,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (notifications.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (notifications.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">notifications_off</span>
                 <p class="dash-empty__text">No new notifications</p>
@@ -412,7 +428,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (journalEntries.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (journalEntries.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">book</span>
                 <p class="dash-empty__text">No journal entries yet</p>
@@ -454,7 +474,11 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            @if (contacts.length === 0) {
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
+              </div>
+            } @else if (contacts.length === 0) {
               <div class="dash-empty" style="padding: 1.5rem 0">
                 <span class="material-symbols-outlined">person_add</span>
                 <p class="dash-empty__text">No contacts yet</p>
@@ -496,20 +520,26 @@
             <span class="material-symbols-outlined dash-widget__arrow">arrow_forward_ios</span>
           </div>
           <div class="dash-widget__list">
-            <div class="dash-following-stats">
-              <div class="dash-following-stat">
-                <span class="dash-following-stat__num">{{ followingStats.following }}</span>
-                <span class="dash-following-stat__label">Following</span>
+            @if (loading()) {
+              <div class="dash-widget__loading">
+                <span class="material-symbols-outlined">progress_activity</span>
               </div>
-              <div class="dash-following-stat">
-                <span class="dash-following-stat__num">{{ followingStats.followers }}</span>
-                <span class="dash-following-stat__label">Followers</span>
+            } @else {
+              <div class="dash-following-stats">
+                <div class="dash-following-stat">
+                  <span class="dash-following-stat__num">{{ followingStats.following }}</span>
+                  <span class="dash-following-stat__label">Following</span>
+                </div>
+                <div class="dash-following-stat">
+                  <span class="dash-following-stat__num">{{ followingStats.followers }}</span>
+                  <span class="dash-following-stat__label">Followers</span>
+                </div>
+                <div class="dash-following-stat dash-following-stat--pending">
+                  <span class="dash-following-stat__num">{{ followingStats.pendingRequests }}</span>
+                  <span class="dash-following-stat__label">Pending</span>
+                </div>
               </div>
-              <div class="dash-following-stat dash-following-stat--pending">
-                <span class="dash-following-stat__num">{{ followingStats.pendingRequests }}</span>
-                <span class="dash-following-stat__label">Pending</span>
-              </div>
-            </div>
+            }
           </div>
         </div>
       }

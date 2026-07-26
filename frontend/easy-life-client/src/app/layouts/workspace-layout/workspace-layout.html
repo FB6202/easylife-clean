@@ -29,7 +29,7 @@
           </a>
         }
       </div>
- 
+
       <div class="sidebar__section">
         <span class="sidebar__section-label">Account</span>
         @for (item of accountItems; track item.route) {
@@ -102,9 +102,5 @@
 </div>
 
 @if (showSettings()) {
-  <app-settings-modal
-    (close)="showSettings.set(false)"
-    (save)="showSettings.set(false)"
-    (navigateTo)="onSettingsNavigate($event)"
-  />
+  <app-settings-modal (close)="showSettings.set(false)"d (navigateTo)="onSettingsNavigate($event)" />
 }

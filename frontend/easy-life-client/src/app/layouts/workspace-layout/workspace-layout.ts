@@ -1,5 +1,6 @@
-import { Component, signal, inject, computed, OnInit, DestroyRef } from '@angular/core';
+import { Component, signal, inject, computed, effect, OnInit, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThemeService } from '../../core/services/theme';
 import {
   RouterModule,
   Router,
@@ -25,6 +26,7 @@ export class WorkspaceLayoutComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly themeService = inject(ThemeService);
 
   sidebarCollapsed = signal(false);
   showSettings = signal(false);
@@ -59,6 +61,15 @@ export class WorkspaceLayoutComponent implements OnInit {
   ];
 
   readonly unreadNotificationCount = signal(0);
+
+  constructor() {
+    effect(() => {
+      const theme = this.currentUser()?.settings?.webColorTheme;
+      if (theme) {
+        this.themeService.setTheme(theme as 'LIGHT' | 'DARK' | 'SYSTEM');
+      }
+    });
+  }
 
   // ── Lifecycle ──────────────────────────────────────────
   ngOnInit(): void {
@@ -100,5 +111,39 @@ export class WorkspaceLayoutComponent implements OnInit {
     } else {
       this.router.navigate([`/workspace/${this.username}/${event.path}`]);
     }
+  }
+
+  onSettingsSave(settings: {
+    language: string;
+    webColorTheme: string;
+    mobileColorTheme: string;
+    emailNotifications: boolean;
+    pushNotifications: boolean;
+  }): void {
+    const user = this.currentUser();
+    if (!user?.settings) {
+      this.showSettings.set(false);
+      return;
+    }
+
+    const s = user.settings;
+    this.userService.updateSettings(user.id, {
+      language: settings.language,
+      webColorTheme: settings.webColorTheme,
+      mobileColorTheme: settings.mobileColorTheme,
+      emailNotifications: settings.emailNotifications,
+      pushNotifications: settings.pushNotifications,
+      widgetTasksEnabled: s.widgetTasksEnabled,
+      widgetCalendarEnabled: s.widgetCalendarEnabled,
+      widgetGoalsEnabled: s.widgetGoalsEnabled,
+      widgetWeekplanEnabled: s.widgetWeekplanEnabled,
+      widgetCategoriesEnabled: s.widgetCategoriesEnabled,
+      widgetNotificationsEnabled: s.widgetNotificationsEnabled,
+      widgetJournalEnabled: s.widgetJournalEnabled,
+      widgetNetworkEnabled: s.widgetNetworkEnabled,
+      widgetFollowingEnabled: s.widgetFollowingEnabled,
+    });
+
+    this.showSettings.set(false);
   }
 }

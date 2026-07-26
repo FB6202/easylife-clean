@@ -44,6 +44,8 @@ export class ProfileComponent {
 
   // ── Address ────────────────────────────────────────────
   street = signal('');
+  number = signal('');
+  additionalAddressInfo = signal('');
   zip = signal('');
   city = signal('');
   state = signal('');
@@ -155,6 +157,8 @@ export class ProfileComponent {
 
       const addr = user.profile?.address;
       this.street.set(addr?.street ?? '');
+      this.number.set(addr?.number ?? '');
+      this.additionalAddressInfo.set(addr?.additionalAddressInfo ?? '');
       this.zip.set(addr?.zipCode ?? '');
       this.city.set(addr?.city ?? '');
       this.state.set(addr?.state ?? '');
@@ -162,7 +166,8 @@ export class ProfileComponent {
 
       const s = user.settings;
       if (s) {
-        this.webColorTheme.set((s.webColorTheme as ColorTheme) ?? 'LIGHT');
+        const webTheme = (s.webColorTheme as ColorTheme) ?? 'LIGHT';
+        this.webColorTheme.set(webTheme);
         this.mobileColorTheme.set((s.mobileColorTheme as ColorTheme) ?? 'SYSTEM');
         this.language.set((s.language as Language) ?? 'EN');
         this.emailNotifications.set(s.emailNotifications ?? false);
@@ -174,9 +179,8 @@ export class ProfileComponent {
             return { ...w, enabled: (s[key] as boolean) ?? w.enabled };
           }),
         );
+        this.themeService.setTheme(webTheme);
       }
-
-      this.themeService.setTheme(this.webColorTheme());
     });
 
     if (!this.userService.currentUser()) {
@@ -226,10 +230,11 @@ export class ProfileComponent {
       this.userService.updateAddress(user.id, {
         country: this.country(),
         street: this.street(),
-        number: '',
-        additionalAddressInfo: '',
+        number: this.number(),
+        additionalAddressInfo: this.additionalAddressInfo(),
         zipCode: this.zip(),
         city: this.city(),
+        state: this.state(),
       }),
       this.userService.updateSettings(user.id, {
         language: this.language(),
@@ -265,13 +270,14 @@ export class ProfileComponent {
     this.lastname.set(user.profile?.lastname ?? '');
     this.bio.set(user.profile?.bio ?? '');
     this.mobileNumber.set(user.profile?.mobileNumber ?? '');
+
     const addr = user.profile?.address;
     this.street.set(addr?.street ?? '');
+    this.number.set(addr?.number ?? '');
+    this.additionalAddressInfo.set(addr?.additionalAddressInfo ?? '');
     this.zip.set(addr?.zipCode ?? '');
     this.city.set(addr?.city ?? '');
     this.state.set(addr?.state ?? '');
     this.country.set(addr?.country ?? '');
-    this.hasChanges.set(false);
-    this.saveError.set(false);
   }
 }

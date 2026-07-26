@@ -79,7 +79,6 @@ class TodoServiceImpl implements TodoService {
         Todo saved = todoRepository.save(todo);
 
         if (oldStatus != saved.getStatus()) {
-            System.out.println("Das hier wird jetzt aufgerufen");
             eventPublisher.publishEvent(
                     new TodoStatusChangedEvent(saved.getId(), saved.getStatus() == TodoStatus.DONE)
             );

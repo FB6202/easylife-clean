@@ -135,6 +135,24 @@
       </div>
       <div class="profile-form-grid">
         <div class="form-group">
+          <label>House Number</label>
+          <input
+            type="text"
+            [value]="number()"
+            (input)="number.set($any($event.target).value); markChanged()"
+          />
+        </div>
+        <div class="form-group">
+          <label>Additional Info <span class="form-group__optional">optional</span></label>
+          <input
+            type="text"
+            [value]="additionalAddressInfo()"
+            (input)="additionalAddressInfo.set($any($event.target).value); markChanged()"
+          />
+        </div>
+      </div>
+      <div class="profile-form-grid">
+        <div class="form-group">
           <label>ZIP Code</label>
           <input
             type="text"
@@ -541,10 +559,7 @@
         <button class="btn-secondary" [disabled]="saving()" (click)="onDiscard()">Discard</button>
         <button class="btn-primary" [disabled]="saving()" (click)="onSave()">
           @if (saving()) {
-            <span class="material-symbols-outlined" style="animation: spin 1s linear infinite"
-              >sync</span
-            >
-            Saving…
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
           } @else {
             <span class="material-symbols-outlined">save</span>
             Save Changes

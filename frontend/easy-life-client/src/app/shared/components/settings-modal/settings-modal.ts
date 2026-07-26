@@ -1,7 +1,8 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, output, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ThemeService, ColorTheme } from '../../../core/services/theme';
+import { UserService } from '../../../core/services/user-service';
 
 type Language = 'DE' | 'EN';
 
@@ -17,13 +18,16 @@ interface UserSettings {
   selector: 'app-settings-modal',
   imports: [CommonModule, FormsModule],
   templateUrl: './settings-modal.html',
-  styleUrl: './settings-modal.scss'
+  styleUrl: './settings-modal.scss',
 })
 export class SettingsModalComponent {
+  private readonly themeService = inject(ThemeService);
+  private readonly userService = inject(UserService);
 
   readonly close = output<void>();
-  readonly save = output<UserSettings>();
   readonly navigateTo = output<{ path: string; section?: string }>();
+
+  readonly saving = this.userService.saving;
 
   readonly settings = signal<UserSettings>({
     language: 'EN',
@@ -44,41 +48,80 @@ export class SettingsModalComponent {
     { value: 'DE', label: 'Deutsch', flag: '🇩🇪' },
   ];
 
-  constructor(private themeService: ThemeService) {
-    this.settings.update(s => ({
-      ...s,
-      webColorTheme: this.themeService.currentTheme()
-    }));
+  constructor() {
+    const s = this.userService.currentUser()?.settings;
+    this.settings.set({
+      language: (s?.language as Language) ?? 'EN',
+      webColorTheme: (s?.webColorTheme as ColorTheme) ?? this.themeService.currentTheme(),
+      mobileColorTheme: (s?.mobileColorTheme as ColorTheme) ?? 'SYSTEM',
+      emailNotifications: s?.emailNotifications ?? true,
+      pushNotifications: s?.pushNotifications ?? false,
+    });
   }
 
   setWebTheme(theme: ColorTheme) {
-    this.settings.update(s => ({ ...s, webColorTheme: theme }));
+    this.settings.update((s) => ({ ...s, webColorTheme: theme }));
     this.themeService.setTheme(theme);
   }
 
   setMobileTheme(theme: ColorTheme) {
-    this.settings.update(s => ({ ...s, mobileColorTheme: theme }));
+    this.settings.update((s) => ({ ...s, mobileColorTheme: theme }));
   }
 
   setLanguage(lang: Language) {
-    this.settings.update(s => ({ ...s, language: lang }));
+    this.settings.update((s) => ({ ...s, language: lang }));
   }
 
   toggleEmail() {
-    this.settings.update(s => ({ ...s, emailNotifications: !s.emailNotifications }));
+    this.settings.update((s) => ({ ...s, emailNotifications: !s.emailNotifications }));
   }
 
   togglePush() {
-    this.settings.update(s => ({ ...s, pushNotifications: !s.pushNotifications }));
+    this.settings.update((s) => ({ ...s, pushNotifications: !s.pushNotifications }));
   }
 
-  onSave() {
-    this.save.emit(this.settings());
+  async onSave() {
+    const user = this.userService.currentUser();
+    if (!user?.settings) {
+      this.close.emit();
+      return;
+    }
+
+    const cur = this.settings();
+    const existing = user.settings;
+
+    const ok = await this.userService.updateSettings(user.id, {
+      language: cur.language,
+      webColorTheme: cur.webColorTheme,
+      mobileColorTheme: cur.mobileColorTheme,
+      emailNotifications: cur.emailNotifications,
+      pushNotifications: cur.pushNotifications,
+      widgetTasksEnabled: existing.widgetTasksEnabled,
+      widgetCalendarEnabled: existing.widgetCalendarEnabled,
+      widgetGoalsEnabled: existing.widgetGoalsEnabled,
+      widgetWeekplanEnabled: existing.widgetWeekplanEnabled,
+      widgetCategoriesEnabled: existing.widgetCategoriesEnabled,
+      widgetNotificationsEnabled: existing.widgetNotificationsEnabled,
+      widgetJournalEnabled: existing.widgetJournalEnabled,
+      widgetNetworkEnabled: existing.widgetNetworkEnabled,
+      widgetFollowingEnabled: existing.widgetFollowingEnabled,
+    });
+
+    if (ok) {
+      this.close.emit();
+    }
+  }
+
+  onClose() {
     this.close.emit();
   }
-
-  onClose() { this.close.emit(); }
-  onEditProfile() { this.navigateTo.emit({ path: 'profile', section: 'section-profile' }); }
-  onSecurity() { this.navigateTo.emit({ path: 'profile', section: 'section-security' }); }
-  onBilling() { this.navigateTo.emit({ path: 'profile', section: 'section-billing' }); }
+  onEditProfile() {
+    this.navigateTo.emit({ path: 'profile', section: 'section-profile' });
+  }
+  onSecurity() {
+    this.navigateTo.emit({ path: 'profile', section: 'section-security' });
+  }
+  onBilling() {
+    this.navigateTo.emit({ path: 'profile', section: 'section-billing' });
+  }
 }

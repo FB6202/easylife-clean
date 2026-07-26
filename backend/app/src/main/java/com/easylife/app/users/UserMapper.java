@@ -39,7 +39,6 @@ class UserMapper {
     }
 
     public AddressResponse toAddressResponse(Address address) {
-        if (address == null) return null;
         return new AddressResponse(
                 address.getId(),
                 address.getCountry(),
@@ -47,7 +46,8 @@ class UserMapper {
                 address.getNumber(),
                 address.getAdditionalAddressInfo(),
                 address.getZipCode(),
-                address.getCity()
+                address.getCity(),
+                address.getState()
         );
     }
 
@@ -121,6 +121,7 @@ class UserMapper {
         address.setAdditionalAddressInfo(request.additionalAddressInfo());
         address.setZipCode(request.zipCode());
         address.setCity(request.city());
+        address.setState(request.state());
     }
 
     public void updateSettings(Settings settings, SettingsRequest request) {

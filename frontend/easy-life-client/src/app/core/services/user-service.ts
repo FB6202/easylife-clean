@@ -90,6 +90,7 @@ export class UserService {
       additionalAddressInfo: string;
       zipCode: string;
       city: string;
+      state: string;
     },
   ): Promise<boolean> {
     this.saving.set(true);

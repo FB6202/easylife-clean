@@ -1,4 +1,5 @@
 ## To Do's:
+- not null when initial creation (all entities)
 - max storage capacity for docs (including profile image + goals images)
 - pricing models (storage + amount)
 - website + social media
@@ -11,6 +12,7 @@
 - scroll bar
 
 ## Frontend:
+- page reload shows white bg for short duration
 - filter functionalities (on all pages)
 - headlines (on pages)
 - modals:
@@ -28,14 +30,10 @@
 - dark mode (logo)
 - loading circles
 - screenshot for main page
-
-### Pages
-- dashboard:
-  - widget colors - different solution
-  - persist settings on edit (settings + widget)
-  - loading state - spinner (not hourglass)
-  - widgets with save option
 - ai-agent
+
+## Pages
+- dashboard:
 - todos:
 - categories:
   - icons chosen (list correct and more)
@@ -51,13 +49,14 @@
 - weekplan:
 - journal:
 - profile:
-  - contract change
-  - update (theme does not work - profile click turn white)
-  - forgot pw
   - profile image
   - size for profile image
   - dropdowns for address (country etc.)
+  - contract change
+  - forgot pw
+  - delete account
   - 2fa design + general design
+  - maybe same loading spinner in profile saving changes
 - people:
   - borders (type)
 - network:
