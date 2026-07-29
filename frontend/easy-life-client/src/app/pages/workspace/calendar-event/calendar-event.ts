@@ -1,16 +1,24 @@
 import { Component, signal, computed, inject, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  FilterPanelComponent,
+  FilterField,
+  FilterValues,
+} from '../../../shared/components/filter/filter';
 import { CalendarService } from '../../../core/services/calendar-service';
 import { CategoryService } from '../../../core/services/category-service';
 import { AiAgentService } from '../../../core/services/ai-agent';
 import {
   CalendarEventResponse,
+  CalendarEventRequest,
   EventType,
   RecurrenceType,
   AccessType,
 } from '../../../core/models/calendar.model';
 import { environment } from '../../../../environments/environment';
+import { NotificationService } from '../../../core/services/notification-service';
+import { NotificationChannel } from '../../../core/models/notification.model';
 
 type ViewMode = 'month' | 'week' | 'day';
 
@@ -28,6 +36,12 @@ interface EventForm {
   categoryIds: number[];
 }
 
+interface ReminderForm {
+  title: string;
+  scheduledAt: string;
+  channel: NotificationChannel;
+}
+
 interface DayCell {
   date: Date;
   currentMonth: boolean;
@@ -43,7 +57,7 @@ interface WeekDay {
 
 @Component({
   selector: 'app-calendar',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FilterPanelComponent],
   templateUrl: './calendar-event.html',
   styleUrl: './calendar-event.scss',
 })
@@ -52,12 +66,62 @@ export class CalendarComponent implements OnInit {
   private readonly calendarService = inject(CalendarService);
   private readonly categoryService = inject(CategoryService);
   private readonly aiAgent = inject(AiAgentService);
+  private readonly notificationService = inject(NotificationService);
 
   readonly today = new Date();
   readonly viewMode = signal<ViewMode>('month');
   readonly activeFilter = signal<EventType | 'ALL'>('ALL');
   readonly currentDate = signal(new Date());
   readonly selectedDate = signal(new Date());
+
+  showFilter = signal(false);
+  activeFilters = signal<FilterValues>({});
+
+  readonly calendarFilterFields = computed((): FilterField[] => {
+    const cats = this.availableCategories();
+    return [
+      {
+        key: 'accessType',
+        label: 'Access',
+        type: 'select',
+        icon: 'lock',
+        options: [
+          { value: 'PRIVATE', label: 'Private', icon: 'lock', color: '#757575' },
+          { value: 'PUBLIC', label: 'Public', icon: 'travel_explore', color: '#43a047' },
+        ],
+      },
+      {
+        key: 'categories',
+        label: 'Categories',
+        type: 'multiselect-dropdown',
+        icon: 'category',
+        options: Array.isArray(cats)
+          ? cats.map((c) => ({ value: String(c.id), label: c.name, icon: c.icon, color: c.color }))
+          : [],
+      },
+      { key: 'dateFrom', label: 'Date From', type: 'date', icon: 'calendar_today' },
+      { key: 'dateTo', label: 'Date To', type: 'date', icon: 'calendar_today' },
+    ];
+  });
+
+  readonly activeFilterCount = computed(
+    () =>
+      Object.values(this.activeFilters()).filter((v) => {
+        if (!v || v === '') return false;
+        if (Array.isArray(v)) return v.length > 0;
+        return true;
+      }).length,
+  );
+
+  onFilterApply(values: FilterValues): void {
+    this.activeFilters.set(values);
+    this.showFilter.set(false);
+  }
+
+  onFilterReset(): void {
+    this.activeFilters.set({});
+    this.showFilter.set(false);
+  }
 
   showCreateModal = signal(false);
   showEditModal = signal(false);
@@ -66,6 +130,28 @@ export class CalendarComponent implements OnInit {
 
   showCatDropdown = signal(false);
   showEditCatDropdown = signal(false);
+
+  // ── Saving/Deleting/Error State ─────────────────────────────────────────────
+  readonly saving = this.calendarService.saving;
+  readonly deleting = this.calendarService.deleting;
+  createError = signal(false);
+  editError = signal(false);
+  deleteError = signal(false);
+
+  readonly reminderSaving = this.notificationService.saving;
+  createReminderEnabled = signal(false);
+  editReminderEnabled = signal(false);
+  reminderError = signal(false);
+  editReminderError = signal(false);
+
+  readonly channelOptions: { value: NotificationChannel; label: string; icon: string }[] = [
+    { value: 'IN_APP', label: 'In-App', icon: 'notifications' },
+    { value: 'EMAIL', label: 'Email', icon: 'mail' },
+    { value: 'PUSH', label: 'Push', icon: 'notifications_active' },
+  ];
+
+  createReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channel: 'IN_APP' });
+  editReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channel: 'IN_APP' });
 
   readonly availableCategories = this.categoryService.allCategories;
 
@@ -105,8 +191,38 @@ export class CalendarComponent implements OnInit {
   // ── Service State ──────────────────────────────────────────────────────────
   readonly filteredEvents = computed(() => {
     const filter = this.activeFilter();
-    const events = this.calendarService.events();
-    return filter === 'ALL' ? events : events.filter((e) => e.eventType === filter);
+    let events = this.calendarService.events();
+    if (filter !== 'ALL') {
+      events = events.filter((e) => e.eventType === filter);
+    }
+
+    const pf = this.activeFilters();
+
+    const accessType = pf['accessType'] as string | undefined;
+    if (accessType) {
+      events = events.filter((e) => e.accessType === accessType);
+    }
+
+    const categoryIds = (pf['categories'] as string[] | undefined)
+      ?.map(Number)
+      .filter((n) => !isNaN(n));
+    if (categoryIds?.length) {
+      events = events.filter((e) => e.categoryIds?.some((id) => categoryIds.includes(id)));
+    }
+
+    const dateFrom = pf['dateFrom'] as string | undefined;
+    if (dateFrom) {
+      events = events.filter((e) => new Date(e.startDateTime) >= new Date(dateFrom));
+    }
+
+    const dateTo = pf['dateTo'] as string | undefined;
+    if (dateTo) {
+      const to = new Date(dateTo);
+      to.setHours(23, 59, 59, 999);
+      events = events.filter((e) => new Date(e.startDateTime) <= to);
+    }
+
+    return events;
   });
 
   // ── Header ─────────────────────────────────────────────────────────────────
@@ -377,20 +493,16 @@ export class CalendarComponent implements OnInit {
       const isRemoving = f.categoryIds.includes(id);
       const newIds = isRemoving ? f.categoryIds.filter((i) => i !== id) : [...f.categoryIds, id];
 
-      // Auto-Set Farbe
       const newColors = Array.isArray(cats)
         ? [...new Set(cats.filter((c) => newIds.includes(c.id)).map((c) => c.color))]
         : [];
 
       let newColor = f.eventColor;
       if (newColors.length && !newColors.includes(f.eventColor)) {
-        // Aktuelle Farbe nicht mehr in verfügbaren → erste Kategorie-Farbe
         newColor = newColors[0];
       } else if (!newIds.length) {
-        // Alle Kategorien entfernt → Default
         newColor = this.eventColors[0];
       } else if (!isRemoving && f.eventColor === this.eventColors[0]) {
-        // Erste Kategorie gewählt und noch Default → auto-set
         newColor = cats.find((c) => c.id === id)?.color ?? f.eventColor;
       }
 
@@ -452,6 +564,10 @@ export class CalendarComponent implements OnInit {
 
   openCreate(date?: Date): void {
     const start = date ? this.toDateTimeLocal(date) : '';
+    this.createError.set(false);
+    this.createReminderEnabled.set(false);
+    this.reminderError.set(false);
+    this.createReminderForm.set({ title: '', scheduledAt: '', channel: 'IN_APP' });
     this.createForm.set({
       title: '',
       description: '',
@@ -471,12 +587,43 @@ export class CalendarComponent implements OnInit {
 
   submitCreate(): void {
     if (!this.createForm().title.trim()) return;
-    console.log('TODO create event:', this.createForm());
-    this.showCreateModal.set(false);
+    this.createError.set(false);
+    this.reminderError.set(false);
+    const f = this.createForm();
+    const request: CalendarEventRequest = {
+      title: f.title,
+      description: f.description,
+      location: f.location,
+      eventColor: f.eventColor,
+      startDateTime: this.toRequestDateTime(f.startDateTime, false),
+      endDateTime: this.toRequestDateTime(f.allDay ? f.startDateTime : f.endDateTime, true),
+      allDay: f.allDay,
+      eventType: f.eventType,
+      recurrence: f.recurrence,
+      accessType: f.accessType,
+      categoryIds: f.categoryIds,
+    };
+
+    this.calendarService.create(
+      this.userId,
+      request,
+      (created) => {
+        if (this.createReminderEnabled() && this.createReminderForm().scheduledAt) {
+          this.createReminder(created.id, this.createReminderForm(), f.title);
+        }
+        this.showCreateModal.set(false);
+        this.refreshEvents();
+      },
+      () => this.createError.set(true),
+    );
   }
 
   openEdit(event: CalendarEventResponse, clickEvent?: Event): void {
     clickEvent?.stopPropagation();
+    this.editError.set(false);
+    this.editReminderEnabled.set(false);
+    this.editReminderError.set(false);
+    this.editReminderForm.set({ title: '', scheduledAt: '', channel: 'IN_APP' });
     this.calendarService.loadById(this.userId, event.id);
     this.selectedEvent.set(event);
     this.editForm.set({
@@ -497,20 +644,77 @@ export class CalendarComponent implements OnInit {
   }
 
   submitEdit(): void {
-    if (!this.editForm().title.trim()) return;
-    console.log('TODO update event:', this.selectedEvent()?.id, this.editForm());
-    this.showEditModal.set(false);
+    if (!this.editForm().title.trim() || !this.selectedEvent()) return;
+    this.editError.set(false);
+    this.editReminderError.set(false);
+    const f = this.editForm();
+    const id = this.selectedEvent()!.id;
+    const request: CalendarEventRequest = {
+      title: f.title,
+      description: f.description,
+      location: f.location,
+      eventColor: f.eventColor,
+      startDateTime: this.toRequestDateTime(f.startDateTime, false),
+      endDateTime: this.toRequestDateTime(f.allDay ? f.startDateTime : f.endDateTime, true),
+      allDay: f.allDay,
+      eventType: f.eventType,
+      recurrence: f.recurrence,
+      accessType: f.accessType,
+      categoryIds: f.categoryIds,
+    };
+
+    this.calendarService.update(
+      this.userId,
+      id,
+      request,
+      (updated) => {
+        if (this.editReminderEnabled() && this.editReminderForm().scheduledAt) {
+          this.createReminder(updated.id, this.editReminderForm(), f.title);
+        }
+        this.showEditModal.set(false);
+        this.selectedEvent.set(updated);
+        this.refreshEvents();
+      },
+      () => this.editError.set(true),
+    );
+  }
+
+  private createReminder(eventId: number, reminder: ReminderForm, eventTitle: string): void {
+    this.notificationService.create(
+      this.userId,
+      {
+        title: reminder.title.trim() || `Reminder: ${eventTitle}`,
+        message: '',
+        type: 'REMINDER',
+        channel: reminder.channel,
+        referenceType: 'EVENT',
+        referenceId: eventId,
+        scheduledAt: this.toRequestDateTime(reminder.scheduledAt, false),
+      },
+      () => {},
+      () => this.reminderError.set(true),
+    );
   }
 
   openDeleteConfirm(): void {
+    this.deleteError.set(false);
     this.showEditModal.set(false);
     this.showDeleteConfirm.set(true);
   }
 
   confirmDelete(): void {
-    console.log('TODO delete event:', this.selectedEvent()?.id);
-    this.showDeleteConfirm.set(false);
-    this.selectedEvent.set(null);
+    if (!this.selectedEvent()) return;
+    this.deleteError.set(false);
+    this.calendarService.delete(
+      this.userId,
+      this.selectedEvent()!.id,
+      () => {
+        this.showDeleteConfirm.set(false);
+        this.selectedEvent.set(null);
+        this.refreshEvents();
+      },
+      () => this.deleteError.set(true),
+    );
   }
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -526,6 +730,15 @@ export class CalendarComponent implements OnInit {
   }
 
   // ── Private ────────────────────────────────────────────────────────────────
+  private refreshEvents(): void {
+    const filter = this.activeFilter();
+    if (filter !== 'ALL') {
+      this.calendarService.loadByType(this.userId, filter);
+    } else {
+      this.reloadForMonth(this.currentDate());
+    }
+  }
+
   private reloadForMonth(date: Date): void {
     const from = new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0);
     const to = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59);
@@ -543,5 +756,19 @@ export class CalendarComponent implements OnInit {
   private toDateTimeLocal(date: Date): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  // datetime-local liefert "YYYY-MM-DDTHH:mm", date (allDay) liefert nur "YYYY-MM-DD".
+  // Backend braucht immer vollständiges LocalDateTime.
+  private toRequestDateTime(value: string, endOfDay: boolean): string {
+    if (!value) return value;
+    if (value.length === 10) {
+      return `${value}T${endOfDay ? '23:59:00' : '00:00:00'}`;
+    }
+    return value;
+  }
+
+  onAiClick(): void {
+    this.aiAgent.open();
   }
 }

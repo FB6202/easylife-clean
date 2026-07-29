@@ -20,6 +20,10 @@
       <button [class.active]="viewMode() === 'week'" (click)="setView('week')">Week</button>
       <button [class.active]="viewMode() === 'day'" (click)="setView('day')">Day</button>
     </div>
+    <button class="cal-ai-btn" (click)="onAiClick()">
+      <span class="material-symbols-outlined">auto_awesome</span>
+      Ask AI
+    </button>
     <button class="btn-primary" (click)="openCreate()">
       <span class="material-symbols-outlined">add</span>
       Create Event
@@ -38,6 +42,17 @@
       {{ et.label }}
     </button>
   }
+  <button
+    class="btn-secondary"
+    [class.btn-secondary--active]="activeFilterCount() > 0"
+    (click)="showFilter.set(true)"
+  >
+    <span class="material-symbols-outlined">tune</span>
+    Filters
+    @if (activeFilterCount() > 0) {
+      <span class="filter-active-badge">{{ activeFilterCount() }}</span>
+    }
+  </button>
 </div>
 
 <!-- ── MONTH VIEW ─────────────────────────────────────── -->
@@ -485,9 +500,73 @@
         </div>
       </div>
 
+      <div class="event-modal__allday-row">
+        <label class="toggle-switch">
+          <input type="checkbox" [(ngModel)]="createReminderEnabled" />
+          <span class="toggle-switch__slider"></span>
+        </label>
+        <span class="event-modal__allday-label">Create reminder notification</span>
+      </div>
+
+      @if (createReminderEnabled()) {
+        <div class="form-group">
+          <label>Reminder Title</label>
+          <input
+            type="text"
+            [placeholder]="'Reminder: ' + (createForm().title || 'Event')"
+            [(ngModel)]="createReminderForm().title"
+          />
+        </div>
+        <div class="event-modal__row">
+          <div class="form-group">
+            <label>Remind At</label>
+            <input type="datetime-local" [(ngModel)]="createReminderForm().scheduledAt" />
+          </div>
+          <div class="form-group">
+            <label>Channel</label>
+            <div class="modal-access-toggle">
+              @for (ch of channelOptions; track ch.value) {
+                <button
+                  [class]="
+                    'modal-access-btn ' +
+                    (createReminderForm().channel === ch.value ? 'active' : '')
+                  "
+                  (click)="createReminderForm.update((f) => ({ ...f, channel: ch.value }))"
+                >
+                  <span class="material-symbols-outlined">{{ ch.icon }}</span
+                  >{{ ch.label }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        @if (reminderError()) {
+          <p class="modal-error">
+            <span class="material-symbols-outlined">error</span>
+            Event saved, but reminder could not be created.
+          </p>
+        }
+      }
+
+      @if (createError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
+
       <div class="event-modal__footer">
-        <button class="btn-secondary" (click)="showCreateModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitCreate()">Create Event</button>
+        <button class="btn-secondary" [disabled]="saving()" (click)="showCreateModal.set(false)">
+          Cancel
+        </button>
+        <button class="btn-primary" [disabled]="saving()" (click)="submitCreate()">
+          @if (saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">add</span>
+          }
+          Create Event
+        </button>
       </div>
     </div>
   </div>
@@ -702,9 +781,72 @@
         </div>
       </div>
 
+      <div class="event-modal__allday-row">
+        <label class="toggle-switch">
+          <input type="checkbox" [(ngModel)]="editReminderEnabled" />
+          <span class="toggle-switch__slider"></span>
+        </label>
+        <span class="event-modal__allday-label">Create reminder notification</span>
+      </div>
+
+      @if (editReminderEnabled()) {
+        <div class="form-group">
+          <label>Reminder Title</label>
+          <input
+            type="text"
+            [placeholder]="'Reminder: ' + (editForm().title || 'Event')"
+            [(ngModel)]="editReminderForm().title"
+          />
+        </div>
+        <div class="event-modal__row">
+          <div class="form-group">
+            <label>Remind At</label>
+            <input type="datetime-local" [(ngModel)]="editReminderForm().scheduledAt" />
+          </div>
+          <div class="form-group">
+            <label>Channel</label>
+            <div class="modal-access-toggle">
+              @for (ch of channelOptions; track ch.value) {
+                <button
+                  [class]="
+                    'modal-access-btn ' + (editReminderForm().channel === ch.value ? 'active' : '')
+                  "
+                  (click)="editReminderForm.update((f) => ({ ...f, channel: ch.value }))"
+                >
+                  <span class="material-symbols-outlined">{{ ch.icon }}</span
+                  >{{ ch.label }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        @if (editReminderError()) {
+          <p class="modal-error">
+            <span class="material-symbols-outlined">error</span>
+            Event saved, but reminder could not be created.
+          </p>
+        }
+      }
+
+      @if (editError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
+
       <div class="event-modal__footer">
-        <button class="btn-secondary" (click)="showEditModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitEdit()">Save Changes</button>
+        <button class="btn-secondary" [disabled]="saving()" (click)="showEditModal.set(false)">
+          Cancel
+        </button>
+        <button class="btn-primary" [disabled]="saving()" (click)="submitEdit()">
+          @if (saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">save</span>
+          }
+          Save Changes
+        </button>
       </div>
     </div>
   </div>
@@ -722,10 +864,41 @@
         Are you sure you want to delete
         <strong>"{{ selectedEvent()!.title }}"</strong>? This action cannot be undone.
       </p>
+      @if (deleteError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
       <div class="confirm-dialog__actions">
-        <button class="btn-secondary" (click)="showDeleteConfirm.set(false)">Cancel</button>
-        <button class="btn-danger" (click)="confirmDelete()">Delete Event</button>
+        <button
+          class="btn-secondary"
+          [disabled]="deleting()"
+          (click)="showDeleteConfirm.set(false)"
+        >
+          Cancel
+        </button>
+        <button class="btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+          @if (deleting()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">delete</span>
+          }
+          Delete Event
+        </button>
       </div>
     </div>
   </div>
+}
+
+<!-- ══ FILTER PANEL ══════════════════════════════════════ -->
+@if (showFilter()) {
+  <app-filter-panel
+    title="Filter Events"
+    [fields]="calendarFilterFields()"
+    [initialValues]="activeFilters()"
+    (apply)="onFilterApply($event)"
+    (reset)="onFilterReset()"
+    (close)="showFilter.set(false)"
+  />
 }

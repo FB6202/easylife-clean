@@ -10,7 +10,7 @@
 - create vision board functionality
 - exception handling - s3 service
 - scroll bar
-
+  
 ## Frontend:
 - page reload shows white bg for short duration
 - filter functionalities (on all pages)
@@ -21,13 +21,14 @@
   - part chronology
   - filter chronology
   - redesign optional field headline
-  - redesign date picker
+  - redesign date picker (design + dark mode fix)
 - input validations everywhere
 - error component (page or just field):
   - page
   - component
   - depending on exceptions
 - dark mode (logo)
+- sync calendar
 - loading circles
 - screenshot for main page
 - ai-agent
@@ -36,17 +37,14 @@
 - dashboard:
 - todos:
 - categories:
-  - icons chosen (list correct and more)
+  - pagination view (below)
 - goals:
 - calendar
-  - event create notification directly
-  - ai-agent
-  - sync functionality
-  - filter (panel or all)
 - documents:
   - download fails when not exists (user feedback)
   - evtl. filter prettier
 - weekplan:
+  - pagination view (below)
 - journal:
 - profile:
   - profile image
@@ -67,6 +65,7 @@
   - types + dropdown working
 
 ## Backend:
+- notifications (cron-jobs?)
 - modules structure fix
 - input validations
 - security

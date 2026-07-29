@@ -3,7 +3,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environment';
-import { NotificationResponse, NotificationFilter } from '../models/notification.model';
+import {
+  NotificationResponse,
+  NotificationRequest,
+  NotificationFilter,
+} from '../models/notification.model';
 import { PageResponse } from '../models/todo.model';
 
 @Injectable({ providedIn: 'root' })
@@ -16,6 +20,7 @@ export class NotificationService {
 
   readonly notifications = signal<NotificationResponse[]>([]);
   readonly loading = signal(false);
+  readonly saving = signal(false);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
   readonly currentPage = signal(0);
@@ -61,5 +66,31 @@ export class NotificationService {
       .get<number>(`${this.base}/unread/count`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (count) => this.unreadCount.set(count), error: () => {} });
+  }
+
+  // ── create ─────────────────────────────────────────────────────────────────
+  create(
+    userId: number,
+    request: NotificationRequest,
+    onSuccess: (created: NotificationResponse) => void,
+    onError: () => void,
+  ): void {
+    this.saving.set(true);
+    const params = new HttpParams().set('userId', userId);
+
+    this.http
+      .post<NotificationResponse>(this.base, request, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.notifications.update((list) => [created, ...list]);
+          this.saving.set(false);
+          onSuccess(created);
+        },
+        error: () => {
+          this.saving.set(false);
+          onError();
+        },
+      });
   }
 }
