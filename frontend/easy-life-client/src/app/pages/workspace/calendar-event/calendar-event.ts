@@ -153,6 +153,9 @@ export class CalendarComponent implements OnInit {
   createReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channels: ['IN_APP'] });
   editReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channels: ['IN_APP'] });
 
+  showCreateReminderChannelDropdown = signal(false);
+  showEditReminderChannelDropdown = signal(false);
+
   toggleReminderChannel(mode: 'create' | 'edit', value: NotificationChannel): void {
     const form = mode === 'create' ? this.createReminderForm : this.editReminderForm;
     form.update((f) => {
@@ -163,6 +166,24 @@ export class CalendarComponent implements OnInit {
         channels: isRemoving ? f.channels.filter((c) => c !== value) : [...f.channels, value],
       };
     });
+  }
+
+  toggleReminderChannelDropdown(mode: 'create' | 'edit', event: Event): void {
+    event.stopPropagation();
+    if (mode === 'create') {
+      this.showCreateReminderChannelDropdown.update((v) => !v);
+      this.showEditReminderChannelDropdown.set(false);
+    } else {
+      this.showEditReminderChannelDropdown.update((v) => !v);
+      this.showCreateReminderChannelDropdown.set(false);
+    }
+  }
+
+  getReminderChannelLabel(channels: NotificationChannel[]): string {
+    if (!channels.length) return 'Select channels...';
+    return channels
+      .map((c) => this.channelOptions.find((o) => o.value === c)?.label ?? c)
+      .join(', ');
   }
 
   readonly availableCategories = this.categoryService.allCategories;
@@ -579,6 +600,7 @@ export class CalendarComponent implements OnInit {
     this.createError.set(false);
     this.createReminderEnabled.set(false);
     this.reminderError.set(false);
+    this.showCreateReminderChannelDropdown.set(false);
     this.createReminderForm.set({ title: '', scheduledAt: '', channels: ['IN_APP'] });
     this.createForm.set({
       title: '',
@@ -635,6 +657,7 @@ export class CalendarComponent implements OnInit {
     this.editError.set(false);
     this.editReminderEnabled.set(false);
     this.editReminderError.set(false);
+    this.showEditReminderChannelDropdown.set(false);
     this.editReminderForm.set({ title: '', scheduledAt: '', channels: ['IN_APP'] });
     this.calendarService.loadById(this.userId, event.id);
     this.selectedEvent.set(event);
@@ -739,6 +762,8 @@ export class CalendarComponent implements OnInit {
   onDocumentClick(): void {
     this.showCatDropdown.set(false);
     this.showEditCatDropdown.set(false);
+    this.showCreateReminderChannelDropdown.set(false);
+    this.showEditReminderChannelDropdown.set(false);
   }
 
   // ── Private ────────────────────────────────────────────────────────────────

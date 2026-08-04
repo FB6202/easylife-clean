@@ -522,20 +522,58 @@
             <label>Remind At</label>
             <input type="datetime-local" [(ngModel)]="createReminderForm().scheduledAt" />
           </div>
-          <div class="form-group">
+          <div class="form-group" (click)="$event.stopPropagation()">
             <label>Channel</label>
-            <div class="modal-access-toggle">
-              @for (ch of channelOptions; track ch.value) {
-                <button
-                  [class]="
-                    'modal-access-btn reminder-channel-btn ' +
-                    (createReminderForm().channels.includes(ch.value) ? 'active' : '')
-                  "
-                  (click)="toggleReminderChannel('create', ch.value)"
-                >
-                  <span class="material-symbols-outlined">{{ ch.icon }}</span
-                  >{{ ch.label }}
-                </button>
+            <div class="modal-cat-dropdown">
+              <button
+                class="modal-cat-dropdown__trigger"
+                [class.modal-cat-dropdown__trigger--active]="
+                  createReminderForm().channels.length > 0
+                "
+                [class.modal-cat-dropdown__trigger--open]="showCreateReminderChannelDropdown()"
+                (click)="toggleReminderChannelDropdown('create', $event)"
+              >
+                <div class="modal-cat-dropdown__trigger-left">
+                  <div class="modal-cat-dropdown__dots">
+                    @for (ch of channelOptions; track ch.value) {
+                      @if (createReminderForm().channels.includes(ch.value)) {
+                        <span class="material-symbols-outlined notif-channel-dot">{{
+                          ch.icon
+                        }}</span>
+                      }
+                    }
+                  </div>
+                  <span class="modal-cat-dropdown__label">{{
+                    getReminderChannelLabel(createReminderForm().channels)
+                  }}</span>
+                </div>
+                <span class="material-symbols-outlined modal-cat-dropdown__arrow">
+                  {{ showCreateReminderChannelDropdown() ? 'expand_less' : 'expand_more' }}
+                </span>
+              </button>
+
+              @if (showCreateReminderChannelDropdown()) {
+                <div class="modal-cat-dropdown__menu">
+                  @for (ch of channelOptions; track ch.value) {
+                    <button
+                      class="modal-cat-dropdown__item"
+                      [class.modal-cat-dropdown__item--selected]="
+                        createReminderForm().channels.includes(ch.value)
+                      "
+                      (click)="toggleReminderChannel('create', ch.value)"
+                    >
+                      <div class="modal-cat-dropdown__item-check">
+                        @if (createReminderForm().channels.includes(ch.value)) {
+                          <span class="material-symbols-outlined">check</span>
+                        }
+                      </div>
+                      <span class="material-symbols-outlined modal-cat-dropdown__item-icon">{{
+                        ch.icon
+                      }}</span>
+                      <span class="modal-cat-dropdown__item-label">{{ ch.label }}</span>
+                    </button>
+                  }
+                </div>
               }
             </div>
           </div>
@@ -803,20 +841,56 @@
             <label>Remind At</label>
             <input type="datetime-local" [(ngModel)]="editReminderForm().scheduledAt" />
           </div>
-          <div class="form-group">
+          <div class="form-group" (click)="$event.stopPropagation()">
             <label>Channel</label>
-            <div class="modal-access-toggle">
-              @for (ch of channelOptions; track ch.value) {
-                <button
-                  [class]="
-                    'modal-access-btn reminder-channel-btn ' +
-                    (editReminderForm().channels.includes(ch.value) ? 'active' : '')
-                  "
-                  (click)="toggleReminderChannel('edit', ch.value)"
-                >
-                  <span class="material-symbols-outlined">{{ ch.icon }}</span
-                  >{{ ch.label }}
-                </button>
+            <div class="modal-cat-dropdown">
+              <button
+                class="modal-cat-dropdown__trigger"
+                [class.modal-cat-dropdown__trigger--active]="editReminderForm().channels.length > 0"
+                [class.modal-cat-dropdown__trigger--open]="showEditReminderChannelDropdown()"
+                (click)="toggleReminderChannelDropdown('edit', $event)"
+              >
+                <div class="modal-cat-dropdown__trigger-left">
+                  <div class="modal-cat-dropdown__dots">
+                    @for (ch of channelOptions; track ch.value) {
+                      @if (editReminderForm().channels.includes(ch.value)) {
+                        <span class="material-symbols-outlined notif-channel-dot">{{
+                          ch.icon
+                        }}</span>
+                      }
+                    }
+                  </div>
+                  <span class="modal-cat-dropdown__label">{{
+                    getReminderChannelLabel(editReminderForm().channels)
+                  }}</span>
+                </div>
+                <span class="material-symbols-outlined modal-cat-dropdown__arrow">
+                  {{ showEditReminderChannelDropdown() ? 'expand_less' : 'expand_more' }}
+                </span>
+              </button>
+
+              @if (showEditReminderChannelDropdown()) {
+                <div class="modal-cat-dropdown__menu">
+                  @for (ch of channelOptions; track ch.value) {
+                    <button
+                      class="modal-cat-dropdown__item"
+                      [class.modal-cat-dropdown__item--selected]="
+                        editReminderForm().channels.includes(ch.value)
+                      "
+                      (click)="toggleReminderChannel('edit', ch.value)"
+                    >
+                      <div class="modal-cat-dropdown__item-check">
+                        @if (editReminderForm().channels.includes(ch.value)) {
+                          <span class="material-symbols-outlined">check</span>
+                        }
+                      </div>
+                      <span class="material-symbols-outlined modal-cat-dropdown__item-icon">{{
+                        ch.icon
+                      }}</span>
+                      <span class="modal-cat-dropdown__item-label">{{ ch.label }}</span>
+                    </button>
+                  }
+                </div>
               }
             </div>
           </div>

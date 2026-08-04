@@ -641,7 +641,6 @@
 }
 
 // ── Day View ───────────────────────────────────────────────
-// ── Day View ───────────────────────────────────────────────
 .cal-day {
   @include card(0);
   overflow: hidden;
@@ -1302,8 +1301,14 @@
   }
 }
 
-.reminder-channel-btn {
-  white-space: nowrap;
+.notif-channel-dot {
+  font-size: 15px;
+  color: var(--color-primary);
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 20;
 }
 
 .event-color-hint {
