@@ -38,6 +38,15 @@ class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    public NotificationResponse update(Long id, NotificationRequest request, Long userId) {
+        Notification notification = notificationRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new EntityNotFoundException("Notification not found"));
+        notificationMapper.updateEntity(notification, request);
+        notification.setUpdatedAt(LocalDateTime.now());
+        return notificationMapper.toResponse(notificationRepository.save(notification));
+    }
+
+    @Override
     public NotificationResponse findById(Long id, Long userId) {
         return notificationRepository.findByIdAndUserId(id, userId)
                 .map(notificationMapper::toResponse)

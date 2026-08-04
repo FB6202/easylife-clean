@@ -96,15 +96,17 @@
   </div>
 }
 
-<app-pagination
-  [currentPage]="currentPage()"
-  [totalPages]="totalPages()"
-  [totalElements]="totalElements()"
-  [pageSize]="pageSize()"
-  (pageChange)="onPageChange($event)"
-  (pageSizeChange)="onPageSizeChange($event)"
-  (aiClick)="onAiClick()"
-/>
+<div class="categories-pagination">
+  <app-pagination
+    [currentPage]="currentPage()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [pageSize]="pageSize()"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+    (aiClick)="onAiClick()"
+  />
+</div>
 
 <!-- ══ FILTER PANEL ══════════════════════════════════════ -->
 @if (showFilter()) {

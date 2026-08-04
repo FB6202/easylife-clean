@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -33,8 +35,15 @@ class Notification {
 
     @Enumerated(EnumType.STRING)
     private NotificationType type;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "notification_channels",
+            joinColumns = @JoinColumn(name = "notification_id"))
+    @Column(name = "channel")
     @Enumerated(EnumType.STRING)
-    private NotificationChannel channel;
+    @Builder.Default
+    private Set<NotificationChannel> channels = new HashSet<>();
+
     @Enumerated(EnumType.STRING)
     private ReferenceType referenceType;
 

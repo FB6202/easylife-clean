@@ -98,15 +98,17 @@
     }
   </div>
 
-  <app-pagination
-    [currentPage]="currentPage()"
-    [totalPages]="totalPages()"
-    [totalElements]="totalElements()"
-    [pageSize]="pageSize()"
-    (pageChange)="onPageChange($event)"
-    (pageSizeChange)="onPageSizeChange($event)"
-    (aiClick)="onAiClick()"
-  />
+  <div class="weekplan-pagination">
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      [pageSize]="pageSize()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+      (aiClick)="onAiClick()"
+    />
+  </div>
 </div>
 
 <!-- ══ FILTER PANEL ══════════════════════════════════════ -->

@@ -11,12 +11,22 @@ export type ReferenceType =
   | 'JOURNAL_ENTRY'
   | 'WEEK_PLAN';
 
+export interface NotificationRequest {
+  title: string;
+  message: string;
+  type: NotificationType;
+  channels: NotificationChannel[];
+  referenceType: ReferenceType | null;
+  referenceId: number | null;
+  scheduledAt: string | null;
+}
+
 export interface NotificationResponse {
   id: number;
   title: string;
   message: string;
   type: NotificationType;
-  channel: NotificationChannel;
+  channels: NotificationChannel[];
   referenceType: ReferenceType | null;
   referenceId: number | null;
   alreadyRead: boolean;

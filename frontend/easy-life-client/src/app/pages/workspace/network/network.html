@@ -39,9 +39,9 @@
 <div class="network-container">
   <div class="network-table__header">
     <span class="network-col network-col--contact">Contact</span>
+    <span class="network-col network-col--cats">Categories</span>
     <span class="network-col network-col--skills">Skills & Keywords</span>
     <span class="network-col network-col--type">Type</span>
-    <span class="network-col network-col--cats">Categories</span>
     <span class="network-col network-col--position">Position</span>
   </div>
 
@@ -61,6 +61,19 @@
         </div>
       </div>
 
+      <div class="network-col network-col--cats">
+        <div class="contact-cats">
+          @for (cat of contact.categories ?? []; track cat.id) {
+            <span
+              class="material-symbols-outlined contact-cat-icon"
+              [style.color]="cat.color"
+              [title]="cat.name"
+              >{{ cat.icon }}</span
+            >
+          }
+        </div>
+      </div>
+
       <div class="network-col network-col--skills">
         <div class="contact-skills">
           @for (skill of parseTags(contact.tags).slice(0, 3); track skill) {
@@ -76,19 +89,6 @@
         <span [class]="'contact-type ' + getRelationshipClass(contact.relationshipType)">
           {{ getRelationshipLabel(contact.relationshipType) }}
         </span>
-      </div>
-
-      <div class="network-col network-col--cats">
-        <div class="contact-cats">
-          @for (cat of contact.categories ?? []; track cat.id) {
-            <span
-              class="material-symbols-outlined contact-cat-icon"
-              [style.color]="cat.color"
-              [title]="cat.name"
-              >{{ cat.icon }}</span
-            >
-          }
-        </div>
       </div>
 
       <div class="network-col network-col--position">
@@ -317,9 +317,25 @@
         </div>
       </div>
 
+      @if (createError()) {
+        <p class="modal-error">
+          <span class="material-symbols-outlined">error</span>
+          Something went wrong. Please try again.
+        </p>
+      }
+
       <div class="contact-modal__footer">
-        <button class="btn-secondary" (click)="showCreateModal.set(false)">Cancel</button>
-        <button class="btn-primary" (click)="submitCreate()">Add Contact</button>
+        <button class="btn-secondary" [disabled]="saving()" (click)="showCreateModal.set(false)">
+          Cancel
+        </button>
+        <button class="btn-primary" [disabled]="saving()" (click)="submitCreate()">
+          @if (saving()) {
+            <span class="material-symbols-outlined btn-spinner">progress_activity</span>
+          } @else {
+            <span class="material-symbols-outlined">add</span>
+          }
+          Add Contact
+        </button>
       </div>
     </div>
   </div>
