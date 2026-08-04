@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environment';
-import { ContactResponse, ContactFilter } from '../models/contact.model';
+import { ContactResponse, ContactRequest, ContactFilter } from '../models/contact.model';
 import { PageResponse } from '../models/todo.model';
 
 @Injectable({ providedIn: 'root' })
@@ -16,6 +16,8 @@ export class ContactService {
   readonly contacts = signal<ContactResponse[]>([]);
   readonly selectedContact = signal<ContactResponse | null>(null);
   readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly deleting = signal(false);
   readonly totalPages = signal(0);
   readonly totalElements = signal(0);
   readonly currentPage = signal(0);
@@ -75,6 +77,81 @@ export class ContactService {
           this.loading.set(false);
         },
         error: () => this.loading.set(false),
+      });
+  }
+
+  // ── create ─────────────────────────────────────────────────────────────────
+  create(
+    userId: number,
+    request: ContactRequest,
+    onSuccess: (created: ContactResponse) => void,
+    onError: () => void,
+  ): void {
+    this.saving.set(true);
+    const params = new HttpParams().set('userId', userId);
+
+    this.http
+      .post<ContactResponse>(this.base, request, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.contacts.update((list) => [created, ...list]);
+          this.saving.set(false);
+          onSuccess(created);
+        },
+        error: () => {
+          this.saving.set(false);
+          onError();
+        },
+      });
+  }
+
+  // ── update ─────────────────────────────────────────────────────────────────
+  update(
+    userId: number,
+    id: number,
+    request: ContactRequest,
+    onSuccess: (updated: ContactResponse) => void,
+    onError: () => void,
+  ): void {
+    this.saving.set(true);
+    const params = new HttpParams().set('userId', userId);
+
+    this.http
+      .put<ContactResponse>(`${this.base}/${id}`, request, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.contacts.update((list) => list.map((c) => (c.id === id ? updated : c)));
+          this.saving.set(false);
+          onSuccess(updated);
+        },
+        error: () => {
+          this.saving.set(false);
+          onError();
+        },
+      });
+  }
+
+  // ── delete ─────────────────────────────────────────────────────────────────
+  delete(userId: number, id: number, onSuccess: () => void, onError: () => void): void {
+    this.deleting.set(true);
+    const params = new HttpParams().set('userId', userId);
+
+    this.http
+      .delete<void>(`${this.base}/${id}`, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.contacts.update((list) => list.filter((c) => c.id !== id));
+          this.totalElements.update((n) => Math.max(0, n - 1));
+          this.deleting.set(false);
+          onSuccess();
+        },
+        error: () => {
+          this.deleting.set(false);
+          onError();
+        },
       });
   }
 }

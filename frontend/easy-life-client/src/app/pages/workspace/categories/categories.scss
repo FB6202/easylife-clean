@@ -609,6 +609,13 @@
   }
 }
 
+// ── Pagination Wrapper ─────────────────────────────────────
+.categories-pagination {
+  @include card(0);
+  overflow: hidden;
+  margin-top: $space-4;
+}
+
 // ── Modal Error ────────────────────────────────────────────
 .modal-error {
   display: flex;

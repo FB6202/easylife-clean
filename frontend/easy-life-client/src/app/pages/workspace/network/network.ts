@@ -7,11 +7,13 @@ import {
   FilterField,
   FilterValues,
 } from '../../../shared/components/filter/filter';
+
 import { ContactService } from '../../../core/services/contact-service';
 import { CategoryService } from '../../../core/services/category-service';
 import { AiAgentService } from '../../../core/services/ai-agent';
 import {
   ContactResponse,
+  ContactRequest,
   ContactFilter,
   RelationshipType,
 } from '../../../core/models/contact.model';
@@ -64,6 +66,12 @@ export class NetworkComponent implements OnInit {
   readonly pageSize = this.contactService.pageSize;
   readonly totalPages = this.contactService.totalPages;
   readonly totalElements = this.contactService.totalElements;
+
+  readonly saving = this.contactService.saving;
+  readonly deleting = this.contactService.deleting;
+  createError = signal(false);
+  editError = signal(false);
+  deleteError = signal(false);
 
   readonly availableCategories = this.categoryService.allCategories;
 
@@ -300,6 +308,7 @@ export class NetworkComponent implements OnInit {
   editForm = signal<ContactForm>(this.emptyForm());
 
   openCreate(): void {
+    this.createError.set(false);
     this.createForm.set(this.emptyForm());
     this.newSkillInput.set('');
     this.showCatDropdown.set(false);
@@ -308,11 +317,34 @@ export class NetworkComponent implements OnInit {
 
   submitCreate(): void {
     if (!this.createForm().firstname.trim()) return;
-    console.log('TODO create contact:', this.createForm());
-    this.showCreateModal.set(false);
+    this.createError.set(false);
+    const f = this.createForm();
+    const request: ContactRequest = {
+      firstname: f.firstname,
+      lastname: f.lastname,
+      company: f.company || null,
+      position: f.position || null,
+      email: f.email || null,
+      phone: f.phone || null,
+      linkedinUrl: f.linkedinUrl || null,
+      websiteUrl: f.websiteUrl || null,
+      notes: f.notes || null,
+      tags: f.skills.length ? f.skills.join(',') : null,
+      lastContactedAt: null,
+      relationshipType: f.relationshipType,
+      categoryIds: f.categoryIds,
+    };
+
+    this.contactService.create(
+      this.userId,
+      request,
+      () => this.showCreateModal.set(false),
+      () => this.createError.set(true),
+    );
   }
 
   openEdit(contact: ContactResponse): void {
+    this.editError.set(false);
     this.contactService.loadById(this.userId, contact.id);
     this.selectedContact.set(contact);
     this.editForm.set({
@@ -335,20 +367,56 @@ export class NetworkComponent implements OnInit {
   }
 
   submitEdit(): void {
-    if (!this.editForm().firstname.trim()) return;
-    console.log('TODO update contact:', this.selectedContact()?.id, this.editForm());
-    this.showEditModal.set(false);
+    if (!this.editForm().firstname.trim() || !this.selectedContact()) return;
+    this.editError.set(false);
+    const f = this.editForm();
+    const id = this.selectedContact()!.id;
+    const request: ContactRequest = {
+      firstname: f.firstname,
+      lastname: f.lastname,
+      company: f.company || null,
+      position: f.position || null,
+      email: f.email || null,
+      phone: f.phone || null,
+      linkedinUrl: f.linkedinUrl || null,
+      websiteUrl: f.websiteUrl || null,
+      notes: f.notes || null,
+      tags: f.skills.length ? f.skills.join(',') : null,
+      lastContactedAt: this.selectedContact()!.lastContactedAt,
+      relationshipType: f.relationshipType,
+      categoryIds: f.categoryIds,
+    };
+
+    this.contactService.update(
+      this.userId,
+      id,
+      request,
+      (updated) => {
+        this.showEditModal.set(false);
+        this.selectedContact.set(updated);
+      },
+      () => this.editError.set(true),
+    );
   }
 
   openDeleteConfirm(): void {
+    this.deleteError.set(false);
     this.showEditModal.set(false);
     this.showDeleteConfirm.set(true);
   }
 
   confirmDelete(): void {
-    console.log('TODO delete contact:', this.selectedContact()?.id);
-    this.showDeleteConfirm.set(false);
-    this.selectedContact.set(null);
+    if (!this.selectedContact()) return;
+    this.deleteError.set(false);
+    this.contactService.delete(
+      this.userId,
+      this.selectedContact()!.id,
+      () => {
+        this.showDeleteConfirm.set(false);
+        this.selectedContact.set(null);
+      },
+      () => this.deleteError.set(true),
+    );
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

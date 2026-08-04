@@ -78,7 +78,7 @@
 // ── Table ──────────────────────────────────────────────────
 .network-table__header {
   display: grid;
-  grid-template-columns: 2fr 2fr 120px 100px 180px;
+  grid-template-columns: 1.1fr 200px 1fr 120px 160px;
   padding: $space-3 $space-6;
   background: var(--color-bg-input);
   border-bottom: 1px solid var(--color-border);
@@ -87,7 +87,7 @@
 
 .network-table__row {
   display: grid;
-  grid-template-columns: 2fr 2fr 120px 100px 180px;
+  grid-template-columns: 1.1fr 200px 1fr 120px 160px;
   padding: $space-4 $space-6;
   border-bottom: 1px solid var(--color-border-light);
   gap: $space-4;
@@ -205,6 +205,7 @@
 .contact-cats {
   @include flex-start;
   gap: $space-2;
+  flex-wrap: wrap;
 }
 
 .contact-cat-icon {

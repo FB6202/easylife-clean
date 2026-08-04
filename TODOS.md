@@ -56,7 +56,6 @@
   - 2fa design + general design
   - maybe same loading spinner in profile saving changes
 - people:
-  - borders (type)
 - network:
   - other items?
 - notifications:
