@@ -39,7 +39,7 @@ interface EventForm {
 interface ReminderForm {
   title: string;
   scheduledAt: string;
-  channel: NotificationChannel;
+  channels: NotificationChannel[];
 }
 
 interface DayCell {
@@ -150,8 +150,20 @@ export class CalendarComponent implements OnInit {
     { value: 'PUSH', label: 'Push', icon: 'notifications_active' },
   ];
 
-  createReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channel: 'IN_APP' });
-  editReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channel: 'IN_APP' });
+  createReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channels: ['IN_APP'] });
+  editReminderForm = signal<ReminderForm>({ title: '', scheduledAt: '', channels: ['IN_APP'] });
+
+  toggleReminderChannel(mode: 'create' | 'edit', value: NotificationChannel): void {
+    const form = mode === 'create' ? this.createReminderForm : this.editReminderForm;
+    form.update((f) => {
+      const isRemoving = f.channels.includes(value);
+      if (isRemoving && f.channels.length === 1) return f; // mind. 1 Channel muss bleiben
+      return {
+        ...f,
+        channels: isRemoving ? f.channels.filter((c) => c !== value) : [...f.channels, value],
+      };
+    });
+  }
 
   readonly availableCategories = this.categoryService.allCategories;
 
@@ -567,7 +579,7 @@ export class CalendarComponent implements OnInit {
     this.createError.set(false);
     this.createReminderEnabled.set(false);
     this.reminderError.set(false);
-    this.createReminderForm.set({ title: '', scheduledAt: '', channel: 'IN_APP' });
+    this.createReminderForm.set({ title: '', scheduledAt: '', channels: ['IN_APP'] });
     this.createForm.set({
       title: '',
       description: '',
@@ -623,7 +635,7 @@ export class CalendarComponent implements OnInit {
     this.editError.set(false);
     this.editReminderEnabled.set(false);
     this.editReminderError.set(false);
-    this.editReminderForm.set({ title: '', scheduledAt: '', channel: 'IN_APP' });
+    this.editReminderForm.set({ title: '', scheduledAt: '', channels: ['IN_APP'] });
     this.calendarService.loadById(this.userId, event.id);
     this.selectedEvent.set(event);
     this.editForm.set({
@@ -686,7 +698,7 @@ export class CalendarComponent implements OnInit {
         title: reminder.title.trim() || `Reminder: ${eventTitle}`,
         message: '',
         type: 'REMINDER',
-        channel: reminder.channel,
+        channels: reminder.channels,
         referenceType: 'EVENT',
         referenceId: eventId,
         scheduledAt: this.toRequestDateTime(reminder.scheduledAt, false),

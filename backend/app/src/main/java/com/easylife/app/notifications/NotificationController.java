@@ -27,6 +27,14 @@ public class NotificationController {
                 .body(notificationService.create(request, userId));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<NotificationResponse> update(
+            @PathVariable Long id,
+            @RequestBody @Valid NotificationRequest request,
+            @RequestParam Long userId) {
+        return ResponseEntity.ok(notificationService.update(id, request, userId));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<NotificationResponse> findById(
             @PathVariable Long id,

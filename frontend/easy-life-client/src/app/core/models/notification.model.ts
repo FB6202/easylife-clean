@@ -1,3 +1,5 @@
+import { PageResponse } from './todo.model';
+
 export type NotificationType = 'REMINDER' | 'INFO' | 'WARNING' | 'SUCCESS';
 export type NotificationChannel = 'IN_APP' | 'EMAIL' | 'PUSH';
 export type ReferenceType =
@@ -13,7 +15,7 @@ export interface NotificationRequest {
   title: string;
   message: string;
   type: NotificationType;
-  channel: NotificationChannel;
+  channels: NotificationChannel[];
   referenceType: ReferenceType | null;
   referenceId: number | null;
   scheduledAt: string | null;
@@ -24,7 +26,7 @@ export interface NotificationResponse {
   title: string;
   message: string;
   type: NotificationType;
-  channel: NotificationChannel;
+  channels: NotificationChannel[];
   referenceType: ReferenceType | null;
   referenceId: number | null;
   alreadyRead: boolean;

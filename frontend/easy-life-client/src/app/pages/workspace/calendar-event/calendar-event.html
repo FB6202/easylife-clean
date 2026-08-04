@@ -528,10 +528,10 @@
               @for (ch of channelOptions; track ch.value) {
                 <button
                   [class]="
-                    'modal-access-btn ' +
-                    (createReminderForm().channel === ch.value ? 'active' : '')
+                    'modal-access-btn reminder-channel-btn ' +
+                    (createReminderForm().channels.includes(ch.value) ? 'active' : '')
                   "
-                  (click)="createReminderForm.update((f) => ({ ...f, channel: ch.value }))"
+                  (click)="toggleReminderChannel('create', ch.value)"
                 >
                   <span class="material-symbols-outlined">{{ ch.icon }}</span
                   >{{ ch.label }}
@@ -809,9 +809,10 @@
               @for (ch of channelOptions; track ch.value) {
                 <button
                   [class]="
-                    'modal-access-btn ' + (editReminderForm().channel === ch.value ? 'active' : '')
+                    'modal-access-btn reminder-channel-btn ' +
+                    (editReminderForm().channels.includes(ch.value) ? 'active' : '')
                   "
-                  (click)="editReminderForm.update((f) => ({ ...f, channel: ch.value }))"
+                  (click)="toggleReminderChannel('edit', ch.value)"
                 >
                   <span class="material-symbols-outlined">{{ ch.icon }}</span
                   >{{ ch.label }}

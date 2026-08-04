@@ -28,7 +28,7 @@ class NotificationSpecification {
 
     private static Specification<Notification> byChannel(NotificationChannel channel) {
         return (root, query, cb) -> channel == null ? null
-                : cb.equal(root.get("channel"), channel);
+                : cb.isMember(channel, root.get("channels"));
     }
 
     private static Specification<Notification> byAlreadyRead(Boolean alreadyRead) {

@@ -11,6 +11,8 @@ public interface NotificationService {
 
     NotificationResponse create(NotificationRequest request, Long userId);
 
+    NotificationResponse update(Long id, NotificationRequest request, Long userId);
+
     NotificationResponse findById(Long id, Long userId);
 
     PageResponse<NotificationResponse> findAll(Long userId, NotificationFilter filter, int page, int size);

@@ -14,6 +14,7 @@ import { CalendarService } from '../../../core/services/calendar-service';
 import { AiAgentService } from '../../../core/services/ai-agent';
 import {
   NotificationResponse,
+  NotificationRequest,
   NotificationFilter,
   NotificationType,
   NotificationChannel,
@@ -86,6 +87,13 @@ export class NotificationsComponent implements OnInit {
   readonly totalPages = this.notificationService.totalPages;
   readonly totalElements = this.notificationService.totalElements;
   readonly unreadCount = this.notificationService.unreadCount;
+  readonly saving = this.notificationService.saving;
+  readonly deleting = this.notificationService.deleting;
+
+  // ── Inline Feedback ────────────────────────────────────────────────────────
+  createError = signal(false);
+  editError = signal(false);
+  deleteError = signal(false);
 
   // ── Active filter chip ─────────────────────────────────────────────────────
   readonly activeFilter = signal<NotificationType | 'ALL'>('ALL');
@@ -202,12 +210,21 @@ export class NotificationsComponent implements OnInit {
 
   // ── Actions ────────────────────────────────────────────────────────────────
   markAllRead(): void {
-    console.log('TODO markAllAsRead');
+    this.notificationService.markAllAsRead(
+      this.userId,
+      () => {},
+      () => {},
+    );
   }
 
   markAsRead(id: number, event: Event): void {
     event.stopPropagation();
-    console.log('TODO markAsRead:', id);
+    this.notificationService.markAsRead(
+      this.userId,
+      id,
+      () => {},
+      () => {},
+    );
   }
 
   // ── Channel Dropdown ───────────────────────────────────────────────────────
@@ -300,24 +317,42 @@ export class NotificationsComponent implements OnInit {
   editForm = signal<NotificationForm>(this.emptyForm());
 
   openCreate(): void {
+    this.createError.set(false);
     this.createForm.set(this.emptyForm());
     this.showCreateChannelDropdown.set(false);
     this.showCreateModal.set(true);
   }
 
   submitCreate(): void {
-    if (!this.createForm().title.trim()) return;
-    console.log('TODO create notification:', this.createForm());
-    this.showCreateModal.set(false);
+    if (!this.createForm().title.trim() || !this.createForm().channels.length) return;
+    this.createError.set(false);
+    const f = this.createForm();
+    const request: NotificationRequest = {
+      title: f.title,
+      message: f.message,
+      type: f.type,
+      channels: f.channels,
+      referenceType: f.referenceType,
+      referenceId: f.referenceId,
+      scheduledAt: f.scheduledAt || null,
+    };
+
+    this.notificationService.create(
+      this.userId,
+      request,
+      () => this.showCreateModal.set(false),
+      () => this.createError.set(true),
+    );
   }
 
   openEdit(notif: NotificationResponse): void {
+    this.editError.set(false);
     this.selectedNotification.set(notif);
     this.editForm.set({
       title: notif.title,
       message: notif.message,
       type: notif.type,
-      channels: notif.channel ? [notif.channel] : ['IN_APP'],
+      channels: notif.channels?.length ? notif.channels : ['IN_APP'],
       referenceType: notif.referenceType ?? null,
       referenceId: notif.referenceId ?? null,
       scheduledAt: notif.scheduledAt?.slice(0, 16) ?? '',
@@ -327,20 +362,55 @@ export class NotificationsComponent implements OnInit {
   }
 
   submitEdit(): void {
-    if (!this.editForm().title.trim()) return;
-    console.log('TODO update notification:', this.selectedNotification()?.id, this.editForm());
-    this.showEditModal.set(false);
+    if (
+      !this.editForm().title.trim() ||
+      !this.editForm().channels.length ||
+      !this.selectedNotification()
+    )
+      return;
+    this.editError.set(false);
+    const f = this.editForm();
+    const id = this.selectedNotification()!.id;
+    const request: NotificationRequest = {
+      title: f.title,
+      message: f.message,
+      type: f.type,
+      channels: f.channels,
+      referenceType: f.referenceType,
+      referenceId: f.referenceId,
+      scheduledAt: f.scheduledAt || null,
+    };
+
+    this.notificationService.update(
+      this.userId,
+      id,
+      request,
+      () => {
+        this.showEditModal.set(false);
+        this.selectedNotification.set(null);
+      },
+      () => this.editError.set(true),
+    );
   }
 
   openDeleteConfirm(): void {
+    this.deleteError.set(false);
     this.showEditModal.set(false);
     this.showDeleteConfirm.set(true);
   }
 
   confirmDelete(): void {
-    console.log('TODO delete notification:', this.selectedNotification()?.id);
-    this.showDeleteConfirm.set(false);
-    this.selectedNotification.set(null);
+    if (!this.selectedNotification()) return;
+    this.deleteError.set(false);
+    this.notificationService.delete(
+      this.userId,
+      this.selectedNotification()!.id,
+      () => {
+        this.showDeleteConfirm.set(false);
+        this.selectedNotification.set(null);
+      },
+      () => this.deleteError.set(true),
+    );
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

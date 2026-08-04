@@ -1302,6 +1302,10 @@
   }
 }
 
+.reminder-channel-btn {
+  white-space: nowrap;
+}
+
 .event-color-hint {
   font-size: $font-size-xs;
   color: var(--color-text-muted);
